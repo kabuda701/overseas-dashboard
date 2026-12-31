@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>欧洲自提 / 一件代发</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#ffffff; --line:#e6e8ec; --text:#1f2329; --muted:#6b7280;
+    --blue:#185FA5; --blue-l:#E6F1FB; --teal:#0F6E56; --teal-l:#E1F5EE;
+    --amber:#BA7517; --amber-l:#FAEEDA; --red:#A32D2D; --red-l:#FCEBEB;
+    --green:#3B6D11; --green-l:#EAF3DE; --violet:#6B4FA8; --violet-l:#F0EBFA;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-size:13px}
+  .wrap{max-width:1440px;margin:0 auto;padding:22px 24px 56px}
+  header{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+  .hd-l{min-width:0;flex:1}
+  h1{font-size:20px;font-weight:600;margin:0}
+  .sub{color:var(--muted);font-size:12px;line-height:1.6}
+  .sub b{color:var(--text);font-weight:600}
+  .hd-r{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+  .echarts-note{color:var(--muted);font-size:11px}
+
+  /* ---------- 模块控件：收货国家 + 统计区间（与派速捷同一套 .toolbar/.pick 样式） ---------- */
+  .toolbar{display:flex;align-items:center;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+  .toolbar select{font:inherit;font-size:12px;color:var(--text);background:#fff;
+                  border:1px solid var(--line);border-radius:8px;padding:5px 9px;outline:none;cursor:pointer}
+  .toolbar select:hover{border-color:var(--blue)}
+  .toolbar select:focus{outline:2px solid var(--blue);outline-offset:1px}
+  .toolbar .pick{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+  .toolbar .pick select{color:var(--text);font-weight:500}
+  .toolbar .pick.ctry select{font-weight:600;max-width:190px}
+  .toolbar .sep{color:var(--line);padding:0 2px}
+
+  .mod{margin-bottom:18px}
+  .modhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 10px}
+  .modhead h2{font-size:16px;font-weight:650;margin:0}
+  .modhead p{margin:0;color:var(--muted);font-size:12px}
+
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:14px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .kpi .label{color:var(--muted);font-size:12px;margin-bottom:6px}
+  .kpi .value{font-size:24px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+  .kpi .value small{font-size:12px;font-weight:400;color:var(--muted);margin-left:4px}
+  .kpi .foot{color:var(--muted);font-size:11px;margin-top:7px;line-height:1.6}
+  .kpi.self .value{color:var(--teal)}
+  .kpi.non .value{color:var(--blue)}
+
+  .grid{display:grid;gap:12px;margin-bottom:12px;align-items:stretch}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(440px,1fr))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 16px 12px;
+        display:flex;flex-direction:column;min-width:0}
+  .card h3{font-size:14px;font-weight:600;margin:0 0 3px}
+  .card .hint{color:var(--muted);font-size:11.5px;margin-bottom:8px;line-height:1.65}
+  /* 图表吃满卡片剩余高度：一行两张卡高度不同时（图 vs 表）不再留白坑 */
+  .chart{width:100%;flex:1 1 240px;min-height:180px}
+  .chart.short{flex:1 1 190px}
+  .chart.tall{flex:1 1 320px}
+  .chart.cc{flex:1 1 310px;max-height:400px}
+  .chart.pie{flex:0 0 auto;height:228px}
+
+  .pies{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .pie-box{min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px 6px 4px;background:#FBFCFD}
+  .pie-cap{text-align:center;font-size:11.5px;color:var(--muted);margin-bottom:2px}
+  .pie-cap b{color:var(--text);font-weight:600}
+  .pie-note{text-align:center;font-size:11px;color:var(--muted);padding:72px 10px;line-height:1.7}
+
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{color:var(--muted);font-weight:500;background:#fafbfc;position:sticky;top:0}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  tr.sum td{font-weight:600;background:#fbfcfd;border-top:2px solid var(--line)}
+  .scroll{overflow:auto;max-height:330px}
+  .tag{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px}
+  .tag.green{background:var(--green-l);color:var(--green)}
+  .tag.amber{background:var(--amber-l);color:var(--amber)}
+  .tag.blue{background:var(--blue-l);color:var(--blue)}
+  .tag.gray{background:#F0F1F3;color:#5F5E5A}
+  .tag.teal{background:var(--teal-l);color:var(--teal)}
+  .muted{color:var(--muted);font-size:11px}
+  .up{color:var(--teal);font-weight:600}
+  .down{color:var(--red);font-weight:600}
+  .flat{color:var(--muted)}
+  .legend-note{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:11.5px;margin:2px 0 8px}
+  .legend-note i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+  @media (max-width:560px){
+    .wrap{padding:14px 12px 40px}
+    .chart{flex-basis:220px;min-height:200px}
+    .chart.tall{flex-basis:280px}
+    .chart.cc{flex-basis:280px}
+    /* 手机上两个圆盘也保持并排（用户要的就是「两个圆盘并排」），只把高度压下来；
+       真正挤到放不下时才堆叠 */
+    .chart.pie{height:182px}
+    .pies{gap:8px}
+    .pie-box{padding:7px 4px 3px}
+    .pie-cap{font-size:10.5px}
+    h1{font-size:17px}
+    .hd-r{align-items:flex-start;width:100%}
+  }
+  @media (max-width:420px){
+    .pies{grid-template-columns:1fr}
+    .chart.pie{height:210px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="hd-l">
+      <h1 id="h1title">欧洲自提 / 一件代发</h1>
+      <div class="sub" id="subtitle"></div>
+    </div>
+    <div class="hd-r">
+      <div id="echartsNote" class="echarts-note"></div>
+    </div>
+  </header>
+
+  <!-- ================= 一、整个欧洲 ================= -->
+  <section class="mod" id="modEu">
+    <div class="modhead">
+      <h2>一、整个欧洲（4 组）</h2>
+      <p id="euSub"></p>
+    </div>
+    <div class="toolbar">
+      <label class="pick ctry">收货国家 <select id="euCtry" aria-label="欧洲收货国家"></select></label>
+      <span class="sep">|</span>
+      <label class="pick">统计区间 <select id="euPeriod" aria-label="欧洲统计区间"></select></label>
+    </div>
+    <div class="kpis" id="kpisEu"></div>
+
+    <div class="card" style="margin-bottom:12px">
+      <h3>自提 vs 一件代发（圆盘）</h3>
+      <div class="hint" id="hintEuPie"></div>
+      <div class="pies">
+        <div class="pie-box">
+          <div class="pie-cap" id="euPieCapA"></div>
+          <div class="chart pie" id="chEuPieA"></div>
+        </div>
+        <div class="pie-box">
+          <div class="pie-cap" id="euPieCapB"></div>
+          <div class="chart pie" id="chEuPieB"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid g2">
+      <div class="card">
+        <h3>各仓自提率对比</h3>
+        <div class="hint" id="hintWhRate"></div>
+        <div class="chart short" id="chWhRate"></div>
+      </div>
+      <div class="card">
+        <h3>自提率逐月</h3>
+        <div class="hint" id="hintEuTrend"></div>
+        <div class="legend-note" id="legendEuTrend"></div>
+        <div class="chart tall" id="chEuTrend"></div>
+      </div>
+    </div>
+
+    <div class="grid g2">
+      <div class="card">
+        <h3>四仓自提率逐月</h3>
+        <div class="hint" id="hintEuWh"></div>
+        <div class="chart tall" id="chEuWh"></div>
+      </div>
+      <div class="card">
+        <h3>分仓明细</h3>
+        <div class="hint" id="hintTbEu"></div>
+        <div class="scroll"><table id="tbEu"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 二、法国全部仓库 ================= -->
+  <section class="mod" id="modFr">
+    <div class="modhead">
+      <h2>二、法国全部仓库（派速捷 FR04+FR08 + FRVI）</h2>
+      <p id="frSub"></p>
+    </div>
+    <div class="toolbar">
+      <label class="pick ctry">收货国家 <select id="frCtry" aria-label="法国收货国家"></select></label>
+      <span class="sep">|</span>
+      <label class="pick">统计区间 <select id="frPeriod" aria-label="法国统计区间"></select></label>
+    </div>
+    <div class="kpis" id="kpisFr"></div>
+
+    <div class="card" style="margin-bottom:12px">
+      <h3>自提 vs 一件代发（圆盘）</h3>
+      <div class="hint" id="hintFrPie"></div>
+      <div class="pies">
+        <div class="pie-box">
+          <div class="pie-cap" id="frPieCapA"></div>
+          <div class="chart pie" id="chFrPieA"></div>
+        </div>
+        <div class="pie-box">
+          <div class="pie-cap" id="frPieCapB"></div>
+          <div class="chart pie" id="chFrPieB"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid g2">
+      <div class="card">
+        <h3>法国自提率逐月</h3>
+        <div class="hint" id="hintFrTrend"></div>
+        <div class="chart tall" id="chFrTrend"></div>
+      </div>
+      <div class="card">
+        <h3>分仓明细</h3>
+        <div class="hint" id="hintTbFr"></div>
+        <div class="scroll"><table id="tbFr"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 三、自提单 · 收货国家 ================= -->
+  <section class="mod" id="modCc">
+    <div class="modhead">
+      <h2>三、自提单 · 收货国家</h2>
+      <p id="ccSub"></p>
+    </div>
+    <div class="toolbar">
+      <label class="pick ctry">收货国家 <select id="ccCtry" aria-label="收货国家聚焦"></select></label>
+      <span class="sep">|</span>
+      <label class="pick">统计区间 <select id="ccPeriod" aria-label="收货国家统计区间"></select></label>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <h3>整个欧洲（4 组）自提单收货国家</h3>
+        <div class="hint" id="hintCcEu"></div>
+        <div class="chart cc" id="chCcEu"></div>
+        <div class="scroll" style="max-height:300px"><table id="tbCcEu"></table></div>
+      </div>
+      <div class="card">
+        <h3>法国全部仓库（派速捷 FR04+FR08 + FRVI）自提单收货国家</h3>
+        <div class="hint" id="hintCcFr"></div>
+        <div class="chart cc" id="chCcFr"></div>
+        <div class="scroll" style="max-height:300px"><table id="tbCcFr"></table></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const D = {"meta": {"title": "欧洲自提 / 一件代发", "generatedAt": "2026-12-31 10:21", "snapDate": "2026-12-31", "fr04": {"from": "2026-01-06", "to": "2026-12-31", "nearStart": "2026-12-02", "nearEnd": "2026-12-31"}, "gc": {"from": "2026-01-01", "to": "2026-12-30", "nearStart": "2026-12-01", "nearEnd": "2026-12-30"}, "selfFromFR04": "2026-07", "frviFrom": "2026-10", "months": ["2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"], "partialMonth": "2026-12", "basis": "按发货仓聚合（非收货国）；自提 = 卖家用自己物流账号发货，一件代发 = 非自提"}, "europe": {"label": "整个欧洲（4 组）", "note": "派速捷法国 FR04+FR08 + 谷仓英国 UK / 德国 DE / 法国 FRVI", "whs": ["FR04", "UK", "DE", "FRVI"], "all": {"self": 169405, "non": 138307, "total": 307712, "rate": 55.05}, "near": {"self": 18298, "non": 15924, "total": 34222, "rate": 53.47}, "deltaPP": -1.58, "byMonth": [{"month": "2026-01", "self": 7466, "non": 3903, "total": 11369, "rate": 65.67, "understated": true, "notLive": ["FR04"], "partial": false}, {"month": "2026-02", "self": 7048, "non": 6566, "total": 13614, "rate": 51.77, "understated": true, "notLive": ["FR04"], "partial": false}, {"month": "2026-03", "self": 8306, "non": 6992, "total": 15298, "rate": 54.29, "understated": true, "notLive": ["FR04"], "partial": false}, {"month": "2026-04", "self": 8639, "non": 8041, "total": 16680, "rate": 51.79, "understated": true, "notLive": ["FR04"], "partial": false}, {"month": "2026-05", "self": 9387, "non": 9050, "total": 18437, "rate": 50.91, "understated": true, "notLive": ["FR04"], "partial": false}, {"month": "2026-06", "self": 11788, "non": 11069, "total": 22857, "rate": 51.57, "understated": true, "notLive": ["FR04"], "partial": false}, {"month": "2026-07", "self": 14926, "non": 12817, "total": 27743, "rate": 53.8, "understated": false, "notLive": [], "partial": false}, {"month": "2026-08", "self": 16268, "non": 11025, "total": 27293, "rate": 59.61, "understated": false, "notLive": [], "partial": false}, {"month": "2026-09", "self": 17278, "non": 12863, "total": 30141, "rate": 57.32, "understated": false, "notLive": [], "partial": false}, {"month": "2026-10", "self": 20673, "non": 13771, "total": 34444, "rate": 60.02, "understated": false, "notLive": [], "partial": false}, {"month": "2026-11", "self": 28995, "non": 25815, "total": 54810, "rate": 52.9, "understated": false, "notLive": [], "partial": false}, {"month": "2026-12", "self": 18631, "non": 16395, "total": 35026, "rate": 53.19, "understated": false, "notLive": [], "partial": true}]}, "france": {"label": "法国全部仓库（派速捷 FR04+FR08 + FRVI）", "note": "派速捷法国 EVL+FR08 仓（FR04+FR08） + 谷仓法国仓 FRVI（巴黎7）", "whs": ["FR04", "FRVI"], "all": {"self": 26541, "non": 78507, "total": 105048, "rate": 25.27}, "near": {"self": 4555, "non": 6647, "total": 11202, "rate": 40.66}, "deltaPP": 15.39, "byMonth": [{"month": "2026-01", "self": 0, "non": 543, "total": 543, "rate": null, "understated": true, "notLive": ["FR04"], "partial": false}, {"month": "2026-02", "self": 0, "non": 2365, "total": 2365, "rate": null, "understated": true, "notLive": ["FR04"], "partial": false}, {"month": "2026-03", "self": 0, "non": 3181, "total": 3181, "rate": null, "understated": true, "notLive": ["FR04"], "partial": false}, {"month": "2026-04", "self": 0, "non": 5620, "total": 5620, "rate": null, "understated": true, "notLive": ["FR04"], "partial": false}, {"month": "2026-05", "self": 0, "non": 6393, "total": 6393, "rate": null, "understated": true, "notLive": ["FR04"], "partial": false}, {"month": "2026-06", "self": 0, "non": 8117, "total": 8117, "rate": null, "understated": true, "notLive": ["FR04"], "partial": false}, {"month": "2026-07", "self": 2666, "non": 8902, "total": 11568, "rate": 23.05, "understated": false, "notLive": [], "partial": false}, {"month": "2026-08", "self": 3794, "non": 6665, "total": 10459, "rate": 36.27, "understated": false, "notLive": [], "partial": false}, {"month": "2026-09", "self": 5126, "non": 8309, "total": 13435, "rate": 38.15, "understated": false, "notLive": [], "partial": false}, {"month": "2026-10", "self": 5215, "non": 7668, "total": 12883, "rate": 40.48, "understated": false, "notLive": [], "partial": false}, {"month": "2026-11", "self": 4852, "non": 13626, "total": 18478, "rate": 26.26, "understated": false, "notLive": [], "partial": false}, {"month": "2026-12", "self": 4888, "non": 7118, "total": 12006, "rate": 40.71, "understated": false, "notLive": [], "partial": true}]}, "byWh": {"FR04": {"key": "FR04", "label": "法国 EVL+FR08 仓（FR04+FR08）", "provider": "派速捷", "country": "FR", "def": "渠道 / 产品编码含 SELF，或物流产品名含「自提」", "selfFrom": "2026-07", "activeFrom": "2026-01", "all": {"self": 25329, "non": 75300, "total": 100629, "rate": 25.17}, "near": {"self": 4363, "non": 6194, "total": 10557, "rate": 41.33}, "deltaPP": 16.16, "byMonth": {"2026-01": {"self": 0, "non": 543, "total": 543, "rate": 0.0}, "2026-02": {"self": 0, "non": 2365, "total": 2365, "rate": 0.0}, "2026-03": {"self": 0, "non": 3181, "total": 3181, "rate": 0.0}, "2026-04": {"self": 0, "non": 5620, "total": 5620, "rate": 0.0}, "2026-05": {"self": 0, "non": 6393, "total": 6393, "rate": 0.0}, "2026-06": {"self": 0, "non": 8117, "total": 8117, "rate": 0.0}, "2026-07": {"self": 2666, "non": 8902, "total": 11568, "rate": 23.05}, "2026-08": {"self": 3794, "non": 6665, "total": 10459, "rate": 36.27}, "2026-09": {"self": 5126, "non": 8309, "total": 13435, "rate": 38.15}, "2026-10": {"self": 4557, "non": 7167, "total": 11724, "rate": 38.87}, "2026-11": {"self": 4490, "non": 11373, "total": 15863, "rate": 28.3}, "2026-12": {"self": 4696, "non": 6665, "total": 11361, "rate": 41.33}}}, "UK": {"key": "UK", "label": "英国仓 UK", "provider": "谷仓", "country": "GB", "def": "费用明细不收「运输费」（收自提附加费）", "selfFrom": "2026-01", "activeFrom": "2026-01", "all": {"self": 95924, "non": 9239, "total": 105163, "rate": 91.21}, "near": {"self": 9295, "non": 2360, "total": 11655, "rate": 79.75}, "deltaPP": -11.46, "byMonth": {"2026-01": {"self": 4476, "non": 181, "total": 4657, "rate": 96.11}, "2026-02": {"self": 3614, "non": 578, "total": 4192, "rate": 86.21}, "2026-03": {"self": 5010, "non": 140, "total": 5150, "rate": 97.28}, "2026-04": {"self": 5624, "non": 246, "total": 5870, "rate": 95.81}, "2026-05": {"self": 6569, "non": 239, "total": 6808, "rate": 96.49}, "2026-06": {"self": 7743, "non": 422, "total": 8165, "rate": 94.83}, "2026-07": {"self": 8450, "non": 540, "total": 8990, "rate": 93.99}, "2026-08": {"self": 8489, "non": 818, "total": 9307, "rate": 91.21}, "2026-09": {"self": 9050, "non": 565, "total": 9615, "rate": 94.12}, "2026-10": {"self": 11148, "non": 1030, "total": 12178, "rate": 91.54}, "2026-11": {"self": 16456, "non": 2120, "total": 18576, "rate": 88.59}, "2026-12": {"self": 9295, "non": 2360, "total": 11655, "rate": 79.75}}}, "DE": {"key": "DE", "label": "德国仓 DE", "provider": "谷仓", "country": "DE", "def": "费用明细不收「运输费」（收自提附加费）", "selfFrom": "2026-01", "activeFrom": "2026-01", "all": {"self": 46940, "non": 50561, "total": 97501, "rate": 48.14}, "near": {"self": 4448, "non": 6917, "total": 11365, "rate": 39.14}, "deltaPP": -9.0, "byMonth": {"2026-01": {"self": 2990, "non": 3179, "total": 6169, "rate": 48.47}, "2026-02": {"self": 3434, "non": 3623, "total": 7057, "rate": 48.66}, "2026-03": {"self": 3296, "non": 3671, "total": 6967, "rate": 47.31}, "2026-04": {"self": 3015, "non": 2175, "total": 5190, "rate": 58.09}, "2026-05": {"self": 2818, "non": 2418, "total": 5236, "rate": 53.82}, "2026-06": {"self": 4045, "non": 2530, "total": 6575, "rate": 61.52}, "2026-07": {"self": 3810, "non": 3375, "total": 7185, "rate": 53.03}, "2026-08": {"self": 3985, "non": 3542, "total": 7527, "rate": 52.94}, "2026-09": {"self": 3102, "non": 3989, "total": 7091, "rate": 43.75}, "2026-10": {"self": 4310, "non": 5073, "total": 9383, "rate": 45.93}, "2026-11": {"self": 7687, "non": 10069, "total": 17756, "rate": 43.29}, "2026-12": {"self": 4448, "non": 6917, "total": 11365, "rate": 39.14}}}, "FRVI": {"key": "FRVI", "label": "法国仓 FRVI（巴黎7）", "provider": "谷仓", "country": "FR", "def": "费用明细不收「运输费」（收自提附加费）", "selfFrom": "2026-10", "activeFrom": "2026-10", "all": {"self": 1212, "non": 3207, "total": 4419, "rate": 27.43}, "near": {"self": 192, "non": 453, "total": 645, "rate": 29.77}, "deltaPP": 2.34, "byMonth": {"2026-10": {"self": 658, "non": 501, "total": 1159, "rate": 56.77}, "2026-11": {"self": 362, "non": 2253, "total": 2615, "rate": 13.84}, "2026-12": {"self": 192, "non": 453, "total": 645, "rate": 29.77}}}}, "whTrend": {"FR04": [null, null, null, null, null, null, 23.05, 36.27, 38.15, 38.87, 28.3, 41.33], "UK": [96.11, 86.21, 97.28, 95.81, 96.49, 94.83, 93.99, 91.21, 94.12, 91.54, 88.59, 79.75], "DE": [48.47, 48.66, 47.31, 58.09, 53.82, 61.52, 53.03, 52.94, 43.75, 45.93, 43.29, 39.14], "FRVI": [null, null, null, null, null, null, null, null, null, 56.77, 13.84, 29.77]}, "whOrder": ["FR04", "UK", "DE", "FRVI"], "selfByCountry": {"europe": {"label": "整个欧洲（4 组）", "whs": ["FR04", "UK", "DE", "FRVI"], "all": {"total": 169405, "countries": [{"code": "GB", "name": "英国", "self": 94564, "share": 55.82}, {"code": "DE", "name": "德国", "self": 38750, "share": 22.87}, {"code": "FR", "name": "法国", "self": 26629, "share": 15.72}, {"code": "AT", "name": "奥地利", "self": 5550, "share": 3.28}, {"code": "IE", "name": "爱尔兰", "self": 1389, "share": 0.82}, {"code": "LU", "name": "卢森堡", "self": 891, "share": 0.53}, {"code": "DK", "name": "丹麦", "self": 388, "share": 0.23}, {"code": "BE", "name": "比利时", "self": 221, "share": 0.13}, {"code": "HR", "name": "克罗地亚", "self": 211, "share": 0.12}, {"code": "LV", "name": "拉脱维亚", "self": 116, "share": 0.07}, {"code": "CZ", "name": "捷克", "self": 84, "share": 0.05}, {"code": "FI", "name": "芬兰", "self": 77, "share": 0.05}, {"code": "LT", "name": "立陶宛", "self": 72, "share": 0.04}, {"code": "BG", "name": "保加利亚", "self": 72, "share": 0.04}, {"code": "GR", "name": "希腊", "self": 63, "share": 0.04}, {"code": "RO", "name": "罗马尼亚", "self": 56, "share": 0.03}, {"code": "NL", "name": "荷兰", "self": 55, "share": 0.03}, {"code": "PL", "name": "波兰", "self": 50, "share": 0.03}, {"code": "EE", "name": "爱沙尼亚", "self": 46, "share": 0.03}, {"code": "HU", "name": "匈牙利", "self": 40, "share": 0.02}, {"code": "IT", "name": "意大利", "self": 36, "share": 0.02}, {"code": "PT", "name": "葡萄牙", "self": 26, "share": 0.02}, {"code": "ES", "name": "西班牙", "self": 8, "share": 0.0}, {"code": "SE", "name": "瑞典", "self": 7, "share": 0.0}, {"code": "SK", "name": "斯洛伐克", "self": 3, "share": 0.0}, {"code": "CH", "name": "瑞士", "self": 1, "share": 0.0}]}, "byMonth": {"2026-01": {"total": 7466, "countries": [{"code": "GB", "name": "英国", "self": 4430, "share": 59.34}, {"code": "DE", "name": "德国", "self": 2165, "share": 29.0}, {"code": "AT", "name": "奥地利", "self": 524, "share": 7.02}, {"code": "LU", "name": "卢森堡", "self": 101, "share": 1.35}, {"code": "FR", "name": "法国", "self": 57, "share": 0.76}, {"code": "IE", "name": "爱尔兰", "self": 46, "share": 0.62}, {"code": "DK", "name": "丹麦", "self": 27, "share": 0.36}, {"code": "BE", "name": "比利时", "self": 21, "share": 0.28}, {"code": "HR", "name": "克罗地亚", "self": 20, "share": 0.27}, {"code": "LT", "name": "立陶宛", "self": 15, "share": 0.2}, {"code": "CZ", "name": "捷克", "self": 10, "share": 0.13}, {"code": "FI", "name": "芬兰", "self": 9, "share": 0.12}, {"code": "BG", "name": "保加利亚", "self": 9, "share": 0.12}, {"code": "NL", "name": "荷兰", "self": 7, "share": 0.09}, {"code": "LV", "name": "拉脱维亚", "self": 7, "share": 0.09}, {"code": "HU", "name": "匈牙利", "self": 6, "share": 0.08}, {"code": "EE", "name": "爱沙尼亚", "self": 4, "share": 0.05}, {"code": "PL", "name": "波兰", "self": 3, "share": 0.04}, {"code": "RO", "name": "罗马尼亚", "self": 3, "share": 0.04}, {"code": "IT", "name": "意大利", "self": 1, "share": 0.01}, {"code": "GR", "name": "希腊", "self": 1, "share": 0.01}]}, "2026-02": {"total": 7048, "countries": [{"code": "GB", "name": "英国", "self": 3606, "share": 51.16}, {"code": "DE", "name": "德国", "self": 3086, "share": 43.79}, {"code": "AT", "name": "奥地利", "self": 238, "share": 3.38}, {"code": "LU", "name": "卢森堡", "self": 41, "share": 0.58}, {"code": "IE", "name": "爱尔兰", "self": 37, "share": 0.52}, {"code": "DK", "name": "丹麦", "self": 8, "share": 0.11}, {"code": "LV", "name": "拉脱维亚", "self": 6, "share": 0.09}, {"code": "HR", "name": "克罗地亚", "self": 5, "share": 0.07}, {"code": "BE", "name": "比利时", "self": 3, "share": 0.04}, {"code": "NL", "name": "荷兰", "self": 2, "share": 0.03}, {"code": "HU", "name": "匈牙利", "self": 2, "share": 0.03}, {"code": "RO", "name": "罗马尼亚", "self": 2, "share": 0.03}, {"code": "CZ", "name": "捷克", "self": 2, "share": 0.03}, {"code": "LT", "name": "立陶宛", "self": 2, "share": 0.03}, {"code": "FI", "name": "芬兰", "self": 2, "share": 0.03}, {"code": "BG", "name": "保加利亚", "self": 2, "share": 0.03}, {"code": "ES", "name": "西班牙", "self": 1, "share": 0.01}, {"code": "IT", "name": "意大利", "self": 1, "share": 0.01}, {"code": "GR", "name": "希腊", "self": 1, "share": 0.01}, {"code": "EE", "name": "爱沙尼亚", "self": 1, "share": 0.01}]}, "2026-03": {"total": 8306, "countries": [{"code": "GB", "name": "英国", "self": 4961, "share": 59.73}, {"code": "DE", "name": "德国", "self": 2846, "share": 34.26}, {"code": "AT", "name": "奥地利", "self": 306, "share": 3.68}, {"code": "LU", "name": "卢森堡", "self": 68, "share": 0.82}, {"code": "IE", "name": "爱尔兰", "self": 49, "share": 0.59}, {"code": "DK", "name": "丹麦", "self": 16, "share": 0.19}, {"code": "BE", "name": "比利时", "self": 10, "share": 0.12}, {"code": "HR", "name": "克罗地亚", "self": 7, "share": 0.08}, {"code": "RO", "name": "罗马尼亚", "self": 7, "share": 0.08}, {"code": "LV", "name": "拉脱维亚", "self": 7, "share": 0.08}, {"code": "GR", "name": "希腊", "self": 5, "share": 0.06}, {"code": "PL", "name": "波兰", "self": 4, "share": 0.05}, {"code": "FI", "name": "芬兰", "self": 4, "share": 0.05}, {"code": "CZ", "name": "捷克", "self": 3, "share": 0.04}, {"code": "LT", "name": "立陶宛", "self": 3, "share": 0.04}, {"code": "EE", "name": "爱沙尼亚", "self": 3, "share": 0.04}, {"code": "NL", "name": "荷兰", "self": 2, "share": 0.02}, {"code": "BG", "name": "保加利亚", "self": 2, "share": 0.02}, {"code": "IT", "name": "意大利", "self": 1, "share": 0.01}, {"code": "PT", "name": "葡萄牙", "self": 1, "share": 0.01}, {"code": "HU", "name": "匈牙利", "self": 1, "share": 0.01}]}, "2026-04": {"total": 8639, "countries": [{"code": "GB", "name": "英国", "self": 5549, "share": 64.23}, {"code": "DE", "name": "德国", "self": 2566, "share": 29.7}, {"code": "AT", "name": "奥地利", "self": 294, "share": 3.4}, {"code": "IE", "name": "爱尔兰", "self": 75, "share": 0.87}, {"code": "LU", "name": "卢森堡", "self": 57, "share": 0.66}, {"code": "DK", "name": "丹麦", "self": 18, "share": 0.21}, {"code": "HR", "name": "克罗地亚", "self": 17, "share": 0.2}, {"code": "LV", "name": "拉脱维亚", "self": 14, "share": 0.16}, {"code": "CZ", "name": "捷克", "self": 10, "share": 0.12}, {"code": "BE", "name": "比利时", "self": 7, "share": 0.08}, {"code": "FI", "name": "芬兰", "self": 6, "share": 0.07}, {"code": "NL", "name": "荷兰", "self": 5, "share": 0.06}, {"code": "PT", "name": "葡萄牙", "self": 5, "share": 0.06}, {"code": "IT", "name": "意大利", "self": 4, "share": 0.05}, {"code": "BG", "name": "保加利亚", "self": 4, "share": 0.05}, {"code": "LT", "name": "立陶宛", "self": 3, "share": 0.03}, {"code": "HU", "name": "匈牙利", "self": 2, "share": 0.02}, {"code": "PL", "name": "波兰", "self": 1, "share": 0.01}, {"code": "GR", "name": "希腊", "self": 1, "share": 0.01}, {"code": "EE", "name": "爱沙尼亚", "self": 1, "share": 0.01}]}, "2026-05": {"total": 9387, "countries": [{"code": "GB", "name": "英国", "self": 6495, "share": 69.19}, {"code": "DE", "name": "德国", "self": 2267, "share": 24.15}, {"code": "AT", "name": "奥地利", "self": 337, "share": 3.59}, {"code": "LU", "name": "卢森堡", "self": 75, "share": 0.8}, {"code": "IE", "name": "爱尔兰", "self": 74, "share": 0.79}, {"code": "DK", "name": "丹麦", "self": 44, "share": 0.47}, {"code": "HR", "name": "克罗地亚", "self": 17, "share": 0.18}, {"code": "LV", "name": "拉脱维亚", "self": 16, "share": 0.17}, {"code": "BE", "name": "比利时", "self": 13, "share": 0.14}, {"code": "CZ", "name": "捷克", "self": 11, "share": 0.12}, {"code": "FI", "name": "芬兰", "self": 10, "share": 0.11}, {"code": "FR", "name": "法国", "self": 4, "share": 0.04}, {"code": "HU", "name": "匈牙利", "self": 4, "share": 0.04}, {"code": "LT", "name": "立陶宛", "self": 4, "share": 0.04}, {"code": "ES", "name": "西班牙", "self": 3, "share": 0.03}, {"code": "BG", "name": "保加利亚", "self": 3, "share": 0.03}, {"code": "NL", "name": "荷兰", "self": 2, "share": 0.02}, {"code": "PL", "name": "波兰", "self": 2, "share": 0.02}, {"code": "RO", "name": "罗马尼亚", "self": 2, "share": 0.02}, {"code": "GR", "name": "希腊", "self": 2, "share": 0.02}, {"code": "EE", "name": "爱沙尼亚", "self": 2, "share": 0.02}]}, "2026-06": {"total": 11788, "countries": [{"code": "GB", "name": "英国", "self": 7675, "share": 65.11}, {"code": "DE", "name": "德国", "self": 3417, "share": 28.99}, {"code": "AT", "name": "奥地利", "self": 473, "share": 4.01}, {"code": "IE", "name": "爱尔兰", "self": 68, "share": 0.58}, {"code": "LU", "name": "卢森堡", "self": 63, "share": 0.53}, {"code": "BE", "name": "比利时", "self": 21, "share": 0.18}, {"code": "DK", "name": "丹麦", "self": 12, "share": 0.1}, {"code": "HR", "name": "克罗地亚", "self": 10, "share": 0.08}, {"code": "PL", "name": "波兰", "self": 8, "share": 0.07}, {"code": "LV", "name": "拉脱维亚", "self": 6, "share": 0.05}, {"code": "GR", "name": "希腊", "self": 6, "share": 0.05}, {"code": "IT", "name": "意大利", "self": 5, "share": 0.04}, {"code": "BG", "name": "保加利亚", "self": 5, "share": 0.04}, {"code": "EE", "name": "爱沙尼亚", "self": 5, "share": 0.04}, {"code": "PT", "name": "葡萄牙", "self": 3, "share": 0.03}, {"code": "RO", "name": "罗马尼亚", "self": 3, "share": 0.03}, {"code": "FR", "name": "法国", "self": 2, "share": 0.02}, {"code": "HU", "name": "匈牙利", "self": 2, "share": 0.02}, {"code": "FI", "name": "芬兰", "self": 2, "share": 0.02}, {"code": "NL", "name": "荷兰", "self": 1, "share": 0.01}, {"code": "LT", "name": "立陶宛", "self": 1, "share": 0.01}]}, "2026-07": {"total": 14926, "countries": [{"code": "GB", "name": "英国", "self": 8280, "share": 55.47}, {"code": "DE", "name": "德国", "self": 3180, "share": 21.31}, {"code": "FR", "name": "法国", "self": 2669, "share": 17.88}, {"code": "AT", "name": "奥地利", "self": 434, "share": 2.91}, {"code": "IE", "name": "爱尔兰", "self": 170, "share": 1.14}, {"code": "LU", "name": "卢森堡", "self": 65, "share": 0.44}, {"code": "DK", "name": "丹麦", "self": 33, "share": 0.22}, {"code": "BE", "name": "比利时", "self": 16, "share": 0.11}, {"code": "HR", "name": "克罗地亚", "self": 14, "share": 0.09}, {"code": "PL", "name": "波兰", "self": 10, "share": 0.07}, {"code": "LV", "name": "拉脱维亚", "self": 10, "share": 0.07}, {"code": "CZ", "name": "捷克", "self": 9, "share": 0.06}, {"code": "RO", "name": "罗马尼亚", "self": 7, "share": 0.05}, {"code": "PT", "name": "葡萄牙", "self": 5, "share": 0.03}, {"code": "GR", "name": "希腊", "self": 5, "share": 0.03}, {"code": "HU", "name": "匈牙利", "self": 4, "share": 0.03}, {"code": "IT", "name": "意大利", "self": 3, "share": 0.02}, {"code": "LT", "name": "立陶宛", "self": 3, "share": 0.02}, {"code": "FI", "name": "芬兰", "self": 3, "share": 0.02}, {"code": "BG", "name": "保加利亚", "self": 3, "share": 0.02}, {"code": "EE", "name": "爱沙尼亚", "self": 3, "share": 0.02}]}, "2026-08": {"total": 16268, "countries": [{"code": "GB", "name": "英国", "self": 8425, "share": 51.79}, {"code": "FR", "name": "法国", "self": 3799, "share": 23.35}, {"code": "DE", "name": "德国", "self": 3321, "share": 20.41}, {"code": "AT", "name": "奥地利", "self": 442, "share": 2.72}, {"code": "LU", "name": "卢森堡", "self": 77, "share": 0.47}, {"code": "IE", "name": "爱尔兰", "self": 64, "share": 0.39}, {"code": "DK", "name": "丹麦", "self": 40, "share": 0.25}, {"code": "LT", "name": "立陶宛", "self": 10, "share": 0.06}, {"code": "FI", "name": "芬兰", "self": 10, "share": 0.06}, {"code": "PL", "name": "波兰", "self": 9, "share": 0.06}, {"code": "GR", "name": "希腊", "self": 9, "share": 0.06}, {"code": "BG", "name": "保加利亚", "self": 8, "share": 0.05}, {"code": "BE", "name": "比利时", "self": 7, "share": 0.04}, {"code": "IT", "name": "意大利", "self": 7, "share": 0.04}, {"code": "HR", "name": "克罗地亚", "self": 6, "share": 0.04}, {"code": "SE", "name": "瑞典", "self": 6, "share": 0.04}, {"code": "RO", "name": "罗马尼亚", "self": 6, "share": 0.04}, {"code": "NL", "name": "荷兰", "self": 5, "share": 0.03}, {"code": "PT", "name": "葡萄牙", "self": 4, "share": 0.02}, {"code": "LV", "name": "拉脱维亚", "self": 4, "share": 0.02}, {"code": "CZ", "name": "捷克", "self": 3, "share": 0.02}, {"code": "EE", "name": "爱沙尼亚", "self": 3, "share": 0.02}, {"code": "HU", "name": "匈牙利", "self": 2, "share": 0.01}, {"code": "SK", "name": "斯洛伐克", "self": 1, "share": 0.01}]}, "2026-09": {"total": 17278, "countries": [{"code": "GB", "name": "英国", "self": 8891, "share": 51.46}, {"code": "FR", "name": "法国", "self": 5126, "share": 29.67}, {"code": "DE", "name": "德国", "self": 2507, "share": 14.51}, {"code": "AT", "name": "奥地利", "self": 393, "share": 2.27}, {"code": "IE", "name": "爱尔兰", "self": 159, "share": 0.92}, {"code": "LU", "name": "卢森堡", "self": 67, "share": 0.39}, {"code": "DK", "name": "丹麦", "self": 32, "share": 0.19}, {"code": "BE", "name": "比利时", "self": 23, "share": 0.13}, {"code": "HR", "name": "克罗地亚", "self": 16, "share": 0.09}, {"code": "LT", "name": "立陶宛", "self": 10, "share": 0.06}, {"code": "FI", "name": "芬兰", "self": 9, "share": 0.05}, {"code": "LV", "name": "拉脱维亚", "self": 8, "share": 0.05}, {"code": "GR", "name": "希腊", "self": 8, "share": 0.05}, {"code": "NL", "name": "荷兰", "self": 6, "share": 0.03}, {"code": "CZ", "name": "捷克", "self": 5, "share": 0.03}, {"code": "BG", "name": "保加利亚", "self": 5, "share": 0.03}, {"code": "IT", "name": "意大利", "self": 4, "share": 0.02}, {"code": "PL", "name": "波兰", "self": 3, "share": 0.02}, {"code": "HU", "name": "匈牙利", "self": 3, "share": 0.02}, {"code": "RO", "name": "罗马尼亚", "self": 2, "share": 0.01}, {"code": "PT", "name": "葡萄牙", "self": 1, "share": 0.01}]}, "2026-10": {"total": 20673, "countries": [{"code": "GB", "name": "英国", "self": 10969, "share": 53.06}, {"code": "FR", "name": "法国", "self": 5218, "share": 25.24}, {"code": "DE", "name": "德国", "self": 3474, "share": 16.8}, {"code": "AT", "name": "奥地利", "self": 553, "share": 2.67}, {"code": "IE", "name": "爱尔兰", "self": 179, "share": 0.87}, {"code": "LU", "name": "卢森堡", "self": 94, "share": 0.45}, {"code": "DK", "name": "丹麦", "self": 55, "share": 0.27}, {"code": "BE", "name": "比利时", "self": 30, "share": 0.15}, {"code": "HR", "name": "克罗地亚", "self": 26, "share": 0.13}, {"code": "BG", "name": "保加利亚", "self": 13, "share": 0.06}, {"code": "CZ", "name": "捷克", "self": 9, "share": 0.04}, {"code": "LV", "name": "拉脱维亚", "self": 8, "share": 0.04}, {"code": "FI", "name": "芬兰", "self": 7, "share": 0.03}, {"code": "NL", "name": "荷兰", "self": 6, "share": 0.03}, {"code": "GR", "name": "希腊", "self": 6, "share": 0.03}, {"code": "IT", "name": "意大利", "self": 5, "share": 0.02}, {"code": "HU", "name": "匈牙利", "self": 5, "share": 0.02}, {"code": "EE", "name": "爱沙尼亚", "self": 5, "share": 0.02}, {"code": "PT", "name": "葡萄牙", "self": 4, "share": 0.02}, {"code": "PL", "name": "波兰", "self": 3, "share": 0.01}, {"code": "RO", "name": "罗马尼亚", "self": 2, "share": 0.01}, {"code": "ES", "name": "西班牙", "self": 1, "share": 0.0}, {"code": "SK", "name": "斯洛伐克", "self": 1, "share": 0.0}]}, "2026-11": {"total": 28995, "countries": [{"code": "GB", "name": "英国", "self": 16148, "share": 55.69}, {"code": "DE", "name": "德国", "self": 6186, "share": 21.33}, {"code": "FR", "name": "法国", "self": 4864, "share": 16.78}, {"code": "AT", "name": "奥地利", "self": 1043, "share": 3.6}, {"code": "IE", "name": "爱尔兰", "self": 308, "share": 1.06}, {"code": "LU", "name": "卢森堡", "self": 117, "share": 0.4}, {"code": "DK", "name": "丹麦", "self": 75, "share": 0.26}, {"code": "BE", "name": "比利时", "self": 52, "share": 0.18}, {"code": "HR", "name": "克罗地亚", "self": 40, "share": 0.14}, {"code": "LV", "name": "拉脱维亚", "self": 28, "share": 0.1}, {"code": "LT", "name": "立陶宛", "self": 18, "share": 0.06}, {"code": "EE", "name": "爱沙尼亚", "self": 17, "share": 0.06}, {"code": "RO", "name": "罗马尼亚", "self": 16, "share": 0.06}, {"code": "BG", "name": "保加利亚", "self": 15, "share": 0.05}, {"code": "GR", "name": "希腊", "self": 14, "share": 0.05}, {"code": "FI", "name": "芬兰", "self": 13, "share": 0.04}, {"code": "NL", "name": "荷兰", "self": 10, "share": 0.03}, {"code": "CZ", "name": "捷克", "self": 10, "share": 0.03}, {"code": "PL", "name": "波兰", "self": 6, "share": 0.02}, {"code": "HU", "name": "匈牙利", "self": 6, "share": 0.02}, {"code": "IT", "name": "意大利", "self": 5, "share": 0.02}, {"code": "PT", "name": "葡萄牙", "self": 3, "share": 0.01}, {"code": "SE", "name": "瑞典", "self": 1, "share": 0.0}]}, "2026-12": {"total": 18631, "countries": [{"code": "GB", "name": "英国", "self": 9135, "share": 49.03}, {"code": "FR", "name": "法国", "self": 4890, "share": 26.25}, {"code": "DE", "name": "德国", "self": 3735, "share": 20.05}, {"code": "AT", "name": "奥地利", "self": 513, "share": 2.75}, {"code": "IE", "name": "爱尔兰", "self": 160, "share": 0.86}, {"code": "LU", "name": "卢森堡", "self": 66, "share": 0.35}, {"code": "HR", "name": "克罗地亚", "self": 33, "share": 0.18}, {"code": "DK", "name": "丹麦", "self": 28, "share": 0.15}, {"code": "BE", "name": "比利时", "self": 18, "share": 0.1}, {"code": "CZ", "name": "捷克", "self": 12, "share": 0.06}, {"code": "NL", "name": "荷兰", "self": 9, "share": 0.05}, {"code": "RO", "name": "罗马尼亚", "self": 6, "share": 0.03}, {"code": "GR", "name": "希腊", "self": 5, "share": 0.03}, {"code": "ES", "name": "西班牙", "self": 3, "share": 0.02}, {"code": "HU", "name": "匈牙利", "self": 3, "share": 0.02}, {"code": "LT", "name": "立陶宛", "self": 3, "share": 0.02}, {"code": "BG", "name": "保加利亚", "self": 3, "share": 0.02}, {"code": "FI", "name": "芬兰", "self": 2, "share": 0.01}, {"code": "LV", "name": "拉脱维亚", "self": 2, "share": 0.01}, {"code": "EE", "name": "爱沙尼亚", "self": 2, "share": 0.01}, {"code": "PL", "name": "波兰", "self": 1, "share": 0.01}, {"code": "CH", "name": "瑞士", "self": 1, "share": 0.01}, {"code": "SK", "name": "斯洛伐克", "self": 1, "share": 0.01}]}}, "near": null, "nearNote": "收货国口径按自然月统计（谷仓无逐日收货国数据），近 30 天窗口跨月，该视图不提供；选「近 30 天」时这里显示全区间。"}, "france": {"label": "法国全部仓库（派速捷 FR04+FR08 + FRVI）", "whs": ["FR04", "FRVI"], "all": {"total": 26541, "countries": [{"code": "FR", "name": "法国", "self": 26541, "share": 100.0}]}, "byMonth": {"2026-07": {"total": 2666, "countries": [{"code": "FR", "name": "法国", "self": 2666, "share": 100.0}]}, "2026-08": {"total": 3794, "countries": [{"code": "FR", "name": "法国", "self": 3794, "share": 100.0}]}, "2026-09": {"total": 5126, "countries": [{"code": "FR", "name": "法国", "self": 5126, "share": 100.0}]}, "2026-10": {"total": 5215, "countries": [{"code": "FR", "name": "法国", "self": 5215, "share": 100.0}]}, "2026-11": {"total": 4852, "countries": [{"code": "FR", "name": "法国", "self": 4852, "share": 100.0}]}, "2026-12": {"total": 4888, "countries": [{"code": "FR", "name": "法国", "self": 4888, "share": 100.0}]}}, "near": null, "nearNote": "收货国口径按自然月统计（谷仓无逐日收货国数据），近 30 天窗口跨月，该视图不提供；选「近 30 天」时这里显示全区间。"}}, "countryFull": {"europe": {"label": "整个欧洲（4 组）", "whs": ["FR04", "UK", "DE", "FRVI"], "totals": {"all": [169405, 138307], "byMonth": [[7466, 3903], [7048, 6566], [8306, 6992], [8639, 8041], [9387, 9050], [11788, 11069], [14926, 12817], [16268, 11025], [17278, 12863], [20673, 13771], [28995, 25815], [18631, 16395]], "byWh": {"FR04": [25329, 75300], "UK": [95924, 9239], "DE": [46940, 50561], "FRVI": [1212, 3207]}}, "countries": [{"code": "FR", "name": "法国", "all": [26629, 85386], "byMonth": [[57, 2400], [0, 4728], [0, 4387], [0, 6029], [4, 6431], [2, 8187], [2669, 9392], [3799, 6866], [5126, 8345], [5218, 8267], [4864, 13461], [4890, 6893]], "byWh": {"FR04": [25329, 71459], "DE": [88, 12277], "FRVI": [1212, 1650]}, "byWhMonth": {"FR04": [[0, 538], [0, 2304], [0, 3094], [0, 5506], [0, 6009], [0, 7885], [2666, 8592], [3794, 6287], [5126, 7695], [4557, 6550], [4490, 10969], [4696, 6030]], "DE": [[57, 1862], [0, 2424], [0, 1293], [0, 523], [4, 422], [2, 302], [3, 800], [5, 579], [0, 650], [3, 1223], [12, 1532], [2, 667]], "FRVI": [null, null, null, null, null, null, null, null, null, [658, 494], [362, 960], [192, 196]]}}, {"code": "GB", "name": "英国", "all": [94564, 9239], "byMonth": [[4430, 181], [3606, 578], [4961, 140], [5549, 246], [6495, 239], [7675, 422], [8280, 540], [8425, 818], [8891, 565], [10969, 1030], [16148, 2120], [9135, 2360]], "byWh": {"UK": [94535, 9239], "DE": [29, 0]}, "byWhMonth": {"UK": [[4430, 181], [3577, 578], [4961, 140], [5549, 246], [6495, 239], [7675, 422], [8280, 540], [8425, 818], [8891, 565], [10969, 1030], [16148, 2120], [9135, 2360]], "DE": [[0, 0], [29, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]]}}, {"code": "DE", "name": "德国", "all": [38750, 15861], "byMonth": [[2165, 685], [3086, 380], [2846, 938], [2566, 682], [2267, 741], [3417, 743], [3180, 569], [3321, 703], [2507, 1085], [3474, 1213], [6186, 4383], [3735, 3739]], "byWh": {"FR04": [0, 625], "DE": [38750, 15194], "FRVI": [0, 42]}, "byWhMonth": {"FR04": [[0, 4], [0, 4], null, [0, 3], [0, 41], [0, 13], [0, 8], [0, 17], [0, 64], [0, 48], [0, 106], [0, 317]], "DE": [[2165, 681], [3086, 376], [2846, 938], [2566, 679], [2267, 700], [3417, 730], [3180, 561], [3321, 686], [2507, 1021], [3474, 1162], [6186, 4239], [3735, 3421]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 3], [0, 38], [0, 1]]}}, {"code": "AT", "name": "奥地利", "all": [5550, 813], "byMonth": [[524, 21], [238, 39], [306, 101], [294, 63], [337, 74], [473, 41], [434, 51], [442, 52], [393, 75], [553, 89], [1043, 134], [513, 73]], "byWh": {"FR04": [0, 40], "DE": [5550, 772], "FRVI": [0, 1]}, "byWhMonth": {"FR04": [null, null, null, null, [0, 8], [0, 6], [0, 1], [0, 3], [0, 1], [0, 12], [0, 3], [0, 6]], "DE": [[524, 21], [238, 39], [306, 101], [294, 63], [337, 66], [473, 35], [434, 50], [442, 49], [393, 74], [553, 77], [1043, 130], [513, 67]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 1], [0, 0]]}}, {"code": "BE", "name": "比利时", "all": [221, 4193], "byMonth": [[21, 61], [3, 193], [10, 247], [7, 223], [13, 339], [21, 285], [16, 467], [7, 422], [23, 464], [30, 454], [52, 622], [18, 416]], "byWh": {"FR04": [0, 1361], "DE": [221, 2771], "FRVI": [0, 61]}, "byWhMonth": {"FR04": [null, [0, 37], [0, 52], [0, 61], [0, 172], [0, 107], [0, 207], [0, 155], [0, 192], [0, 196], [0, 110], [0, 72]], "DE": [[21, 61], [3, 156], [10, 195], [7, 162], [13, 167], [21, 178], [16, 260], [7, 267], [23, 272], [30, 258], [52, 451], [18, 344]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 61], [0, 0]]}}, {"code": "ES", "name": "西班牙", "all": [8, 3945], "byMonth": [[0, 36], [1, 61], [0, 146], [0, 101], [3, 231], [0, 254], [0, 372], [0, 424], [0, 443], [1, 413], [0, 927], [3, 537]], "byWh": {"FR04": [0, 479], "DE": [8, 3113], "FRVI": [0, 353]}, "byWhMonth": {"FR04": [null, [0, 1], [0, 12], [0, 19], [0, 63], [0, 45], [0, 38], [0, 55], [0, 65], [0, 73], [0, 33], [0, 75]], "DE": [[0, 36], [1, 60], [0, 134], [0, 82], [3, 168], [0, 209], [0, 334], [0, 369], [0, 378], [1, 336], [0, 630], [3, 377]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 4], [0, 264], [0, 85]]}}, {"code": "NL", "name": "荷兰", "all": [55, 3717], "byMonth": [[7, 139], [2, 115], [2, 203], [5, 190], [2, 292], [1, 326], [0, 349], [5, 356], [6, 405], [6, 443], [10, 562], [9, 337]], "byWh": {"FR04": [0, 391], "DE": [55, 3224], "FRVI": [0, 102]}, "byWhMonth": {"FR04": [[0, 1], null, null, null, [0, 9], [0, 18], [0, 25], [0, 42], [0, 97], [0, 95], [0, 46], [0, 58]], "DE": [[7, 138], [2, 115], [2, 203], [5, 190], [2, 283], [1, 308], [0, 324], [5, 314], [6, 308], [6, 348], [10, 421], [9, 272]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 95], [0, 7]]}}, {"code": "IT", "name": "意大利", "all": [36, 3446], "byMonth": [[1, 58], [1, 78], [1, 135], [4, 114], [0, 219], [5, 226], [3, 278], [7, 253], [4, 381], [5, 410], [5, 865], [0, 429]], "byWh": {"FR04": [0, 326], "DE": [36, 2851], "FRVI": [0, 269]}, "byWhMonth": {"FR04": [null, [0, 4], [0, 2], [0, 13], [0, 45], [0, 32], [0, 14], [0, 34], [0, 59], [0, 58], [0, 30], [0, 35]], "DE": [[1, 58], [1, 74], [1, 133], [4, 101], [0, 174], [5, 194], [3, 264], [7, 219], [4, 322], [5, 352], [5, 607], [0, 353]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 228], [0, 41]]}}, {"code": "PT", "name": "葡萄牙", "all": [26, 2807], "byMonth": [[0, 36], [0, 84], [1, 165], [5, 58], [0, 101], [3, 104], [5, 87], [4, 249], [1, 221], [4, 341], [3, 879], [0, 482]], "byWh": {"FR04": [0, 165], "DE": [26, 2409], "FRVI": [0, 233]}, "byWhMonth": {"FR04": [null, [0, 3], [0, 13], [0, 5], [0, 4], [0, 5], null, [0, 28], [0, 42], [0, 33], [0, 19], [0, 13]], "DE": [[0, 36], [0, 81], [1, 152], [5, 53], [0, 97], [3, 99], [5, 87], [4, 221], [1, 179], [4, 308], [3, 676], [0, 420]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 184], [0, 49]]}}, {"code": "PL", "name": "波兰", "all": [50, 2755], "byMonth": [[3, 140], [0, 117], [4, 174], [1, 142], [2, 137], [8, 183], [10, 272], [9, 268], [3, 266], [3, 333], [6, 442], [1, 281]], "byWh": {"FR04": [0, 176], "DE": [50, 2351], "FRVI": [0, 228]}, "byWhMonth": {"FR04": [null, [0, 4], [0, 1], null, [0, 27], [0, 4], [0, 8], [0, 9], [0, 27], [0, 36], [0, 25], [0, 35]], "DE": [[3, 140], [0, 113], [4, 173], [1, 142], [2, 110], [8, 179], [10, 264], [9, 259], [3, 239], [3, 297], [6, 251], [1, 184]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 166], [0, 62]]}}, {"code": "IE", "name": "爱尔兰", "all": [1389, 892], "byMonth": [[46, 13], [37, 28], [49, 31], [75, 17], [74, 36], [68, 61], [170, 45], [64, 72], [159, 67], [179, 136], [308, 249], [160, 137]], "byWh": {"FR04": [0, 62], "UK": [1389, 0], "DE": [0, 758], "FRVI": [0, 72]}, "byWhMonth": {"FR04": [null, [0, 2], null, [0, 2], [0, 4], null, null, [0, 5], [0, 12], [0, 26], [0, 4], [0, 7]], "UK": [[46, 0], [37, 0], [49, 0], [75, 0], [74, 0], [68, 0], [170, 0], [64, 0], [159, 0], [179, 0], [308, 0], [160, 0]], "DE": [[0, 13], [0, 26], [0, 31], [0, 15], [0, 32], [0, 61], [0, 45], [0, 67], [0, 55], [0, 110], [0, 173], [0, 130]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 72], [0, 0]]}}, {"code": "LU", "name": "卢森堡", "all": [891, 336], "byMonth": [[101, 7], [41, 6], [68, 18], [57, 17], [75, 34], [63, 21], [65, 24], [77, 39], [67, 52], [94, 34], [117, 57], [66, 27]], "byWh": {"FR04": [0, 78], "DE": [891, 252], "FRVI": [0, 6]}, "byWhMonth": {"FR04": [null, null, [0, 2], [0, 1], [0, 6], [0, 1], [0, 2], [0, 12], [0, 29], [0, 11], [0, 9], [0, 5]], "DE": [[101, 7], [41, 6], [68, 16], [57, 16], [75, 28], [63, 20], [65, 22], [77, 27], [67, 23], [94, 23], [117, 45], [66, 19]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 3], [0, 3]]}}, {"code": "HU", "name": "匈牙利", "all": [40, 726], "byMonth": [[6, 13], [2, 20], [1, 32], [2, 25], [4, 33], [2, 42], [4, 68], [2, 60], [3, 88], [5, 99], [6, 131], [3, 115]], "byWh": {"FR04": [0, 18], "DE": [40, 693], "FRVI": [0, 15]}, "byWhMonth": {"FR04": [null, null, null, null, null, null, [0, 5], [0, 1], [0, 5], [0, 2], [0, 2], [0, 3]], "DE": [[6, 13], [2, 20], [1, 32], [2, 25], [4, 33], [2, 42], [4, 63], [2, 59], [3, 83], [5, 97], [6, 114], [3, 112]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 15], [0, 0]]}}, {"code": "DK", "name": "丹麦", "all": [388, 354], "byMonth": [[27, 15], [8, 11], [16, 15], [18, 34], [44, 26], [12, 36], [33, 20], [40, 36], [32, 29], [55, 26], [75, 71], [28, 35]], "byWh": {"FR04": [0, 9], "DE": [388, 338], "FRVI": [0, 7]}, "byWhMonth": {"FR04": [null, null, null, null, null, null, null, null, [0, 5], [0, 1], [0, 3], null], "DE": [[27, 15], [8, 11], [16, 15], [18, 34], [44, 26], [12, 36], [33, 20], [40, 36], [32, 24], [55, 25], [75, 61], [28, 35]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 7], [0, 0]]}}, {"code": "HR", "name": "克罗地亚", "all": [211, 405], "byMonth": [[20, 6], [5, 14], [7, 54], [17, 5], [17, 11], [10, 6], [14, 19], [6, 36], [16, 26], [26, 37], [40, 122], [33, 69]], "byWh": {"FR04": [0, 2], "DE": [211, 374], "FRVI": [0, 29]}, "byWhMonth": {"FR04": [null, null, null, null, null, null, null, [0, 1], null, null, [0, 1], null], "DE": [[20, 6], [5, 14], [7, 54], [17, 5], [17, 11], [10, 6], [14, 19], [6, 35], [16, 26], [26, 37], [40, 92], [33, 69]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 29], [0, 0]]}}, {"code": "SE", "name": "瑞典", "all": [7, 547], "byMonth": [[0, 9], [0, 24], [0, 45], [0, 14], [0, 19], [0, 28], [0, 32], [6, 42], [0, 43], [0, 90], [1, 135], [0, 66]], "byWh": {"FR04": [0, 12], "DE": [7, 509], "FRVI": [0, 26]}, "byWhMonth": {"FR04": [null, null, [0, 3], [0, 1], null, null, null, [0, 1], [0, 2], [0, 3], [0, 2], null], "DE": [[0, 9], [0, 24], [0, 42], [0, 13], [0, 19], [0, 28], [0, 32], [6, 41], [0, 41], [0, 87], [1, 107], [0, 66]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 26], [0, 0]]}}, {"code": "CH", "name": "瑞士", "all": [1, 542], "byMonth": [[0, 0], [0, 0], [0, 7], [0, 0], [0, 0], [0, 0], [0, 89], [0, 103], [0, 78], [0, 103], [0, 116], [1, 46]], "byWh": {"DE": [1, 542]}, "byWhMonth": {"DE": [[0, 0], [0, 0], [0, 7], [0, 0], [0, 0], [0, 0], [0, 89], [0, 103], [0, 78], [0, 103], [0, 116], [1, 46]]}}, {"code": "RO", "name": "罗马尼亚", "all": [56, 469], "byMonth": [[3, 14], [2, 18], [7, 34], [0, 11], [2, 13], [3, 28], [7, 31], [6, 51], [2, 48], [2, 63], [16, 95], [6, 63]], "byWh": {"FR04": [0, 27], "DE": [56, 419], "FRVI": [0, 23]}, "byWhMonth": {"FR04": [null, null, null, [0, 3], [0, 1], [0, 1], null, [0, 5], [0, 4], [0, 9], [0, 4], null], "DE": [[3, 14], [2, 18], [7, 34], [0, 8], [2, 12], [3, 27], [7, 31], [6, 46], [2, 44], [2, 54], [16, 68], [6, 63]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 23], [0, 0]]}}, {"code": "CZ", "name": "捷克", "all": [84, 368], "byMonth": [[10, 18], [2, 12], [3, 22], [10, 15], [11, 17], [0, 10], [9, 24], [3, 67], [5, 42], [9, 29], [10, 46], [12, 66]], "byWh": {"FR04": [0, 12], "DE": [84, 341], "FRVI": [0, 15]}, "byWhMonth": {"FR04": [null, null, null, null, null, null, null, null, [0, 1], [0, 4], [0, 3], [0, 4]], "DE": [[10, 18], [2, 12], [3, 22], [10, 15], [11, 17], [0, 10], [9, 24], [3, 67], [5, 41], [9, 25], [10, 34], [12, 56]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 9], [0, 6]]}}, {"code": "LT", "name": "立陶宛", "all": [72, 245], "byMonth": [[15, 5], [2, 6], [3, 8], [3, 9], [4, 15], [1, 6], [3, 14], [10, 18], [10, 30], [0, 24], [18, 54], [3, 56]], "byWh": {"FR04": [0, 13], "DE": [72, 222], "FRVI": [0, 10]}, "byWhMonth": {"FR04": [null, null, null, [0, 5], null, null, null, [0, 1], [0, 6], [0, 1], null, null], "DE": [[15, 5], [2, 6], [3, 8], [3, 4], [4, 15], [1, 6], [3, 14], [10, 17], [10, 24], [0, 23], [18, 44], [3, 56]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 10], [0, 0]]}}, {"code": "SK", "name": "斯洛伐克", "all": [3, 298], "byMonth": [[0, 17], [0, 14], [0, 24], [0, 11], [0, 10], [0, 11], [0, 20], [1, 16], [0, 10], [1, 31], [0, 81], [1, 53]], "byWh": {"FR04": [0, 16], "DE": [3, 264], "FRVI": [0, 18]}, "byWhMonth": {"FR04": [null, [0, 2], null, null, [0, 3], null, null, [0, 1], null, [0, 4], [0, 4], [0, 2]], "DE": [[0, 17], [0, 12], [0, 24], [0, 11], [0, 7], [0, 11], [0, 20], [1, 15], [0, 10], [1, 27], [0, 62], [1, 48]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 15], [0, 3]]}}, {"code": "FI", "name": "芬兰", "all": [77, 207], "byMonth": [[9, 9], [2, 7], [4, 8], [6, 8], [10, 6], [2, 15], [3, 19], [10, 19], [9, 16], [7, 26], [13, 55], [2, 19]], "byWh": {"FR04": [0, 2], "DE": [77, 201], "FRVI": [0, 4]}, "byWhMonth": {"FR04": [null, null, null, null, null, null, [0, 2], null, null, null, null, null], "DE": [[9, 9], [2, 7], [4, 8], [6, 8], [10, 6], [2, 15], [3, 17], [10, 19], [9, 16], [7, 26], [13, 51], [2, 19]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 4], [0, 0]]}}, {"code": "LV", "name": "拉脱维亚", "all": [116, 151], "byMonth": [[7, 3], [6, 4], [7, 6], [14, 3], [16, 6], [6, 7], [10, 9], [4, 16], [8, 17], [8, 16], [28, 44], [2, 20]], "byWh": {"FR04": [0, 6], "DE": [116, 136], "FRVI": [0, 9]}, "byWhMonth": {"FR04": [null, null, null, null, null, null, null, [0, 4], null, null, null, [0, 2]], "DE": [[7, 3], [6, 4], [7, 6], [14, 3], [16, 6], [6, 7], [10, 9], [4, 12], [8, 17], [8, 16], [28, 35], [2, 18]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 9], [0, 0]]}}, {"code": "BG", "name": "保加利亚", "all": [72, 148], "byMonth": [[9, 7], [2, 3], [2, 12], [4, 11], [3, 5], [5, 8], [3, 7], [8, 14], [5, 18], [13, 20], [15, 28], [3, 15]], "byWh": {"FR04": [0, 6], "DE": [72, 134], "FRVI": [0, 8]}, "byWhMonth": {"FR04": [null, null, [0, 1], [0, 1], null, null, null, [0, 1], [0, 1], [0, 2], null, null], "DE": [[9, 7], [2, 3], [2, 11], [4, 10], [3, 5], [5, 8], [3, 7], [8, 13], [5, 17], [13, 18], [15, 20], [3, 15]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 8], [0, 0]]}}, {"code": "GR", "name": "希腊", "all": [63, 151], "byMonth": [[1, 2], [1, 9], [5, 17], [1, 6], [2, 5], [6, 3], [5, 5], [9, 2], [8, 16], [6, 14], [14, 38], [5, 34]], "byWh": {"FR04": [0, 5], "DE": [63, 133], "FRVI": [0, 13]}, "byWhMonth": {"FR04": [null, [0, 2], [0, 1], null, [0, 1], null, null, null, null, [0, 1], null, null], "DE": [[1, 2], [1, 7], [5, 16], [1, 6], [2, 4], [6, 3], [5, 5], [9, 2], [8, 16], [6, 13], [14, 25], [5, 34]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 13], [0, 0]]}}, {"code": "SI", "name": "斯洛文尼亚", "all": [0, 200], "byMonth": [[0, 3], [0, 15], [0, 19], [0, 4], [0, 9], [0, 10], [0, 11], [0, 14], [0, 12], [0, 16], [0, 71], [0, 16]], "byWh": {"FR04": [0, 6], "DE": [0, 189], "FRVI": [0, 5]}, "byWhMonth": {"FR04": [null, null, null, null, null, null, null, [0, 3], [0, 1], [0, 1], null, [0, 1]], "DE": [[0, 3], [0, 15], [0, 19], [0, 4], [0, 9], [0, 10], [0, 11], [0, 11], [0, 11], [0, 15], [0, 66], [0, 15]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 5], [0, 0]]}}, {"code": "EE", "name": "爱沙尼亚", "all": [46, 104], "byMonth": [[4, 5], [1, 2], [3, 4], [1, 3], [2, 1], [5, 6], [3, 3], [3, 9], [0, 21], [5, 12], [17, 27], [2, 11]], "byWh": {"FR04": [0, 4], "DE": [46, 92], "FRVI": [0, 8]}, "byWhMonth": {"FR04": [null, [0, 2], null, null, null, null, null, null, [0, 1], [0, 1], null, null], "DE": [[4, 5], [1, 0], [3, 4], [1, 3], [2, 1], [5, 6], [3, 3], [3, 9], [0, 20], [5, 11], [17, 19], [2, 11]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 8], [0, 0]]}}, {"code": "MT", "name": "马耳他", "all": [0, 2], "byMonth": [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 2], [0, 0], [0, 0]], "byWh": {"DE": [0, 2]}, "byWhMonth": {"DE": [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 2], [0, 0], [0, 0]]}}]}, "france": {"label": "法国全部仓库（派速捷 FR04+FR08 + FRVI）", "whs": ["FR04", "FRVI"], "totals": {"all": [26541, 78507], "byMonth": [[0, 543], [0, 2365], [0, 3181], [0, 5620], [0, 6393], [0, 8117], [2666, 8902], [3794, 6665], [5126, 8309], [5215, 7668], [4852, 13626], [4888, 7118]], "byWh": {"FR04": [25329, 75300], "FRVI": [1212, 3207]}}, "countries": [{"code": "FR", "name": "法国", "all": [26541, 73109], "byMonth": [[0, 538], [0, 2304], [0, 3094], [0, 5506], [0, 6009], [0, 7885], [2666, 8592], [3794, 6287], [5126, 7695], [5215, 7044], [4852, 11929], [4888, 6226]], "byWh": {"FR04": [25329, 71459], "FRVI": [1212, 1650]}, "byWhMonth": {"FR04": [[0, 538], [0, 2304], [0, 3094], [0, 5506], [0, 6009], [0, 7885], [2666, 8592], [3794, 6287], [5126, 7695], [4557, 6550], [4490, 10969], [4696, 6030]], "FRVI": [null, null, null, null, null, null, null, null, null, [658, 494], [362, 960], [192, 196]]}}, {"code": "BE", "name": "比利时", "all": [0, 1422], "byMonth": [null, [0, 37], [0, 52], [0, 61], [0, 172], [0, 107], [0, 207], [0, 155], [0, 192], [0, 196], [0, 171], [0, 72]], "byWh": {"FR04": [0, 1361], "FRVI": [0, 61]}, "byWhMonth": {"FR04": [null, [0, 37], [0, 52], [0, 61], [0, 172], [0, 107], [0, 207], [0, 155], [0, 192], [0, 196], [0, 110], [0, 72]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 61], [0, 0]]}}, {"code": "ES", "name": "西班牙", "all": [0, 832], "byMonth": [null, [0, 1], [0, 12], [0, 19], [0, 63], [0, 45], [0, 38], [0, 55], [0, 65], [0, 77], [0, 297], [0, 160]], "byWh": {"FR04": [0, 479], "FRVI": [0, 353]}, "byWhMonth": {"FR04": [null, [0, 1], [0, 12], [0, 19], [0, 63], [0, 45], [0, 38], [0, 55], [0, 65], [0, 73], [0, 33], [0, 75]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 4], [0, 264], [0, 85]]}}, {"code": "DE", "name": "德国", "all": [0, 667], "byMonth": [[0, 4], [0, 4], null, [0, 3], [0, 41], [0, 13], [0, 8], [0, 17], [0, 64], [0, 51], [0, 144], [0, 318]], "byWh": {"FR04": [0, 625], "FRVI": [0, 42]}, "byWhMonth": {"FR04": [[0, 4], [0, 4], null, [0, 3], [0, 41], [0, 13], [0, 8], [0, 17], [0, 64], [0, 48], [0, 106], [0, 317]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 3], [0, 38], [0, 1]]}}, {"code": "IT", "name": "意大利", "all": [0, 595], "byMonth": [null, [0, 4], [0, 2], [0, 13], [0, 45], [0, 32], [0, 14], [0, 34], [0, 59], [0, 58], [0, 258], [0, 76]], "byWh": {"FR04": [0, 326], "FRVI": [0, 269]}, "byWhMonth": {"FR04": [null, [0, 4], [0, 2], [0, 13], [0, 45], [0, 32], [0, 14], [0, 34], [0, 59], [0, 58], [0, 30], [0, 35]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 228], [0, 41]]}}, {"code": "NL", "name": "荷兰", "all": [0, 493], "byMonth": [[0, 1], null, null, null, [0, 9], [0, 18], [0, 25], [0, 42], [0, 97], [0, 95], [0, 141], [0, 65]], "byWh": {"FR04": [0, 391], "FRVI": [0, 102]}, "byWhMonth": {"FR04": [[0, 1], null, null, null, [0, 9], [0, 18], [0, 25], [0, 42], [0, 97], [0, 95], [0, 46], [0, 58]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 95], [0, 7]]}}, {"code": "PL", "name": "波兰", "all": [0, 404], "byMonth": [null, [0, 4], [0, 1], null, [0, 27], [0, 4], [0, 8], [0, 9], [0, 27], [0, 36], [0, 191], [0, 97]], "byWh": {"FR04": [0, 176], "FRVI": [0, 228]}, "byWhMonth": {"FR04": [null, [0, 4], [0, 1], null, [0, 27], [0, 4], [0, 8], [0, 9], [0, 27], [0, 36], [0, 25], [0, 35]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 166], [0, 62]]}}, {"code": "PT", "name": "葡萄牙", "all": [0, 398], "byMonth": [null, [0, 3], [0, 13], [0, 5], [0, 4], [0, 5], null, [0, 28], [0, 42], [0, 33], [0, 203], [0, 62]], "byWh": {"FR04": [0, 165], "FRVI": [0, 233]}, "byWhMonth": {"FR04": [null, [0, 3], [0, 13], [0, 5], [0, 4], [0, 5], null, [0, 28], [0, 42], [0, 33], [0, 19], [0, 13]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 184], [0, 49]]}}, {"code": "IE", "name": "爱尔兰", "all": [0, 134], "byMonth": [null, [0, 2], null, [0, 2], [0, 4], null, null, [0, 5], [0, 12], [0, 26], [0, 76], [0, 7]], "byWh": {"FR04": [0, 62], "FRVI": [0, 72]}, "byWhMonth": {"FR04": [null, [0, 2], null, [0, 2], [0, 4], null, null, [0, 5], [0, 12], [0, 26], [0, 4], [0, 7]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 72], [0, 0]]}}, {"code": "LU", "name": "卢森堡", "all": [0, 84], "byMonth": [null, null, [0, 2], [0, 1], [0, 6], [0, 1], [0, 2], [0, 12], [0, 29], [0, 11], [0, 12], [0, 8]], "byWh": {"FR04": [0, 78], "FRVI": [0, 6]}, "byWhMonth": {"FR04": [null, null, [0, 2], [0, 1], [0, 6], [0, 1], [0, 2], [0, 12], [0, 29], [0, 11], [0, 9], [0, 5]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 3], [0, 3]]}}, {"code": "RO", "name": "罗马尼亚", "all": [0, 50], "byMonth": [null, null, null, [0, 3], [0, 1], [0, 1], null, [0, 5], [0, 4], [0, 9], [0, 27], [0, 0]], "byWh": {"FR04": [0, 27], "FRVI": [0, 23]}, "byWhMonth": {"FR04": [null, null, null, [0, 3], [0, 1], [0, 1], null, [0, 5], [0, 4], [0, 9], [0, 4], null], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 23], [0, 0]]}}, {"code": "AT", "name": "奥地利", "all": [0, 41], "byMonth": [null, null, null, null, [0, 8], [0, 6], [0, 1], [0, 3], [0, 1], [0, 12], [0, 4], [0, 6]], "byWh": {"FR04": [0, 40], "FRVI": [0, 1]}, "byWhMonth": {"FR04": [null, null, null, null, [0, 8], [0, 6], [0, 1], [0, 3], [0, 1], [0, 12], [0, 3], [0, 6]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 1], [0, 0]]}}, {"code": "SE", "name": "瑞典", "all": [0, 38], "byMonth": [null, null, [0, 3], [0, 1], null, null, null, [0, 1], [0, 2], [0, 3], [0, 28], [0, 0]], "byWh": {"FR04": [0, 12], "FRVI": [0, 26]}, "byWhMonth": {"FR04": [null, null, [0, 3], [0, 1], null, null, null, [0, 1], [0, 2], [0, 3], [0, 2], null], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 26], [0, 0]]}}, {"code": "SK", "name": "斯洛伐克", "all": [0, 34], "byMonth": [null, [0, 2], null, null, [0, 3], null, null, [0, 1], null, [0, 4], [0, 19], [0, 5]], "byWh": {"FR04": [0, 16], "FRVI": [0, 18]}, "byWhMonth": {"FR04": [null, [0, 2], null, null, [0, 3], null, null, [0, 1], null, [0, 4], [0, 4], [0, 2]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 15], [0, 3]]}}, {"code": "HU", "name": "匈牙利", "all": [0, 33], "byMonth": [null, null, null, null, null, null, [0, 5], [0, 1], [0, 5], [0, 2], [0, 17], [0, 3]], "byWh": {"FR04": [0, 18], "FRVI": [0, 15]}, "byWhMonth": {"FR04": [null, null, null, null, null, null, [0, 5], [0, 1], [0, 5], [0, 2], [0, 2], [0, 3]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 15], [0, 0]]}}, {"code": "HR", "name": "克罗地亚", "all": [0, 31], "byMonth": [null, null, null, null, null, null, null, [0, 1], null, [0, 0], [0, 30], [0, 0]], "byWh": {"FR04": [0, 2], "FRVI": [0, 29]}, "byWhMonth": {"FR04": [null, null, null, null, null, null, null, [0, 1], null, null, [0, 1], null], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 29], [0, 0]]}}, {"code": "CZ", "name": "捷克", "all": [0, 27], "byMonth": [null, null, null, null, null, null, null, null, [0, 1], [0, 4], [0, 12], [0, 10]], "byWh": {"FR04": [0, 12], "FRVI": [0, 15]}, "byWhMonth": {"FR04": [null, null, null, null, null, null, null, null, [0, 1], [0, 4], [0, 3], [0, 4]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 9], [0, 6]]}}, {"code": "LT", "name": "立陶宛", "all": [0, 23], "byMonth": [null, null, null, [0, 5], null, null, null, [0, 1], [0, 6], [0, 1], [0, 10], [0, 0]], "byWh": {"FR04": [0, 13], "FRVI": [0, 10]}, "byWhMonth": {"FR04": [null, null, null, [0, 5], null, null, null, [0, 1], [0, 6], [0, 1], null, null], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 10], [0, 0]]}}, {"code": "GR", "name": "希腊", "all": [0, 18], "byMonth": [null, [0, 2], [0, 1], null, [0, 1], null, null, null, null, [0, 1], [0, 13], [0, 0]], "byWh": {"FR04": [0, 5], "FRVI": [0, 13]}, "byWhMonth": {"FR04": [null, [0, 2], [0, 1], null, [0, 1], null, null, null, null, [0, 1], null, null], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 13], [0, 0]]}}, {"code": "DK", "name": "丹麦", "all": [0, 16], "byMonth": [null, null, null, null, null, null, null, null, [0, 5], [0, 1], [0, 10], [0, 0]], "byWh": {"FR04": [0, 9], "FRVI": [0, 7]}, "byWhMonth": {"FR04": [null, null, null, null, null, null, null, null, [0, 5], [0, 1], [0, 3], null], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 7], [0, 0]]}}, {"code": "LV", "name": "拉脱维亚", "all": [0, 15], "byMonth": [null, null, null, null, null, null, null, [0, 4], null, [0, 0], [0, 9], [0, 2]], "byWh": {"FR04": [0, 6], "FRVI": [0, 9]}, "byWhMonth": {"FR04": [null, null, null, null, null, null, null, [0, 4], null, null, null, [0, 2]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 9], [0, 0]]}}, {"code": "BG", "name": "保加利亚", "all": [0, 14], "byMonth": [null, null, [0, 1], [0, 1], null, null, null, [0, 1], [0, 1], [0, 2], [0, 8], [0, 0]], "byWh": {"FR04": [0, 6], "FRVI": [0, 8]}, "byWhMonth": {"FR04": [null, null, [0, 1], [0, 1], null, null, null, [0, 1], [0, 1], [0, 2], null, null], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 8], [0, 0]]}}, {"code": "EE", "name": "爱沙尼亚", "all": [0, 12], "byMonth": [null, [0, 2], null, null, null, null, null, null, [0, 1], [0, 1], [0, 8], [0, 0]], "byWh": {"FR04": [0, 4], "FRVI": [0, 8]}, "byWhMonth": {"FR04": [null, [0, 2], null, null, null, null, null, null, [0, 1], [0, 1], null, null], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 8], [0, 0]]}}, {"code": "SI", "name": "斯洛文尼亚", "all": [0, 11], "byMonth": [null, null, null, null, null, null, null, [0, 3], [0, 1], [0, 1], [0, 5], [0, 1]], "byWh": {"FR04": [0, 6], "FRVI": [0, 5]}, "byWhMonth": {"FR04": [null, null, null, null, null, null, null, [0, 3], [0, 1], [0, 1], null, [0, 1]], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 5], [0, 0]]}}, {"code": "FI", "name": "芬兰", "all": [0, 6], "byMonth": [null, null, null, null, null, null, [0, 2], null, null, [0, 0], [0, 4], [0, 0]], "byWh": {"FR04": [0, 2], "FRVI": [0, 4]}, "byWhMonth": {"FR04": [null, null, null, null, null, null, [0, 2], null, null, null, null, null], "FRVI": [null, null, null, null, null, null, null, null, null, [0, 0], [0, 4], [0, 0]]}}]}}};
+const CF = D.countryFull;
+const GROUPS = {europe: D.europe, france: D.france};
+const MONTHS = D.meta.months;
+const PALL = 'ALL', PNEAR = 'NEAR';
+const CTRY_ALL = 'ALL';
+
+/* ---------- 小工具 ---------- */
+function fmt(n){ return (n===null||n===undefined||isNaN(n)) ? '—' : Number(n).toLocaleString('en-US'); }
+function pct(v, dp){ return (v===null||v===undefined||isNaN(v)) ? '—' : Number(v).toFixed(dp===undefined?2:dp)+'%'; }
+function rate(s, n){ const t=s+n; return t ? +(s/t*100).toFixed(2) : null; }
+function blk(arr){ const s=arr?arr[0]:0, n=arr?arr[1]:0; return {self:s, non:n, total:s+n, rate:rate(s,n)}; }
+function ppTxt(v){
+  if(v===null||v===undefined||isNaN(v)) return '<span class="flat">—</span>';
+  const s = (v>0?'+':'') + v.toFixed(2) + 'pp';
+  return '<span class="'+(v>0?'up':(v<0?'down':'flat'))+'">'+s+'</span>';
+}
+function el(id){ return document.getElementById(id); }
+function setHTML(id, h){ const e=el(id); if(e) e.innerHTML = h; }
+function isMonth(k){ return k !== PALL && k !== PNEAR; }
+function periodLabel(k){
+  if(k === PALL) return '全区间累计';
+  if(k === PNEAR) return '近 30 天';
+  return k.replace('-', ' 年 ') + ' 月';
+}
+function ctryName(scope, code){
+  if(!code || code === CTRY_ALL) return '全部收货国';
+  const c = (CF[scope].countries || []).filter(x => x.code === code)[0];
+  return c ? (c.name + ' ' + c.code) : code;
+}
+
+/* ---------- 取数：收货国 × 区间 ---------- */
+function countryRow(scope, code){
+  return (CF[scope].countries || []).filter(c => c.code === code)[0] || null;
+}
+/* 全部收货国 / 单一收货国 × 全区间 / 近30天 / 自然月 → {self,non,total,rate} */
+function scopeBlock(scope, code, period){
+  const g = GROUPS[scope], cf = CF[scope];
+  if(!code || code === CTRY_ALL){
+    if(period === PNEAR) return Object.assign({}, g.near);
+    if(period === PALL) return blk(cf.totals.all);
+    return blk(cf.totals.byMonth[MONTHS.indexOf(period)]);
+  }
+  const c = countryRow(scope, code);
+  if(!c) return {self:0,non:0,total:0,rate:null};
+  if(period === PALL) return blk(c.all);
+  if(period === PNEAR) return null;                 // 单国口径没有近 30 天（谷仓无逐日收货国）
+  return blk(c.byMonth[MONTHS.indexOf(period)]);
+}
+/* 分仓取数：单国时走 byWh / byWhMonth，全口径时与原来一致 */
+function whBlockOf(scope, wh, code, period){
+  const w = D.byWh[wh];
+  if(!code || code === CTRY_ALL){
+    if(period === PNEAR) return w.near;
+    if(period === PALL) return w.all;
+    return w.byMonth[period] || {self:0,non:0,total:0,rate:null};
+  }
+  const c = countryRow(scope, code);
+  if(!c) return {self:0,non:0,total:0,rate:null};
+  if(period === PALL) return blk(c.byWh[wh]);
+  return blk((c.byWhMonth[wh] || [])[MONTHS.indexOf(period)]);
+}
+/* 逐月序列（自提率），单国时来自该国的 byMonth */
+function monthRateSeries(scope, code){
+  const cf = CF[scope];
+  return MONTHS.map((m, i) => {
+    if(!code || code === CTRY_ALL){
+      const row = GROUPS[scope].byMonth[i];
+      return row ? row.rate : null;
+    }
+    const c = countryRow(scope, code);
+    if(!c) return null;
+    const b = blk(c.byMonth[i]);
+    return b.total ? b.rate : null;
+  });
+}
+function whMonthSeries(scope, wh, code){
+  return MONTHS.map((m, i) => {
+    if(!code || code === CTRY_ALL) return D.whTrend[wh][i];
+    const c = countryRow(scope, code);
+    if(!c) return null;
+    const b = blk((c.byWhMonth[wh] || [])[i]);
+    return b.total ? b.rate : null;
+  });
+}
+
+/* ---------- 页头 ---------- */
+setHTML('subtitle',
+  '按<b>发货仓</b>聚合（非收货国）；模块内可再按<b>收货国</b>筛（筛后该模块所有卡片只算发往该国的单）<br/>'
+  +'自提 = 卖家用自己的物流账号发货、3PL 只做拣货打包贴单；非自提 = 一件代发｜'
+  +'数据区间：派速捷法国仓（FR04+FR08） <b>'+D.meta.fr04.from+' ~ '+D.meta.fr04.to+'</b>'
+  +'，谷仓 <b>'+D.meta.gc.from+' ~ '+D.meta.gc.to+'</b>｜'
+  +'近 30 天窗口：派速捷法国仓（FR04+FR08） '+D.meta.fr04.nearStart+' ~ '+D.meta.fr04.nearEnd
+  +'，谷仓 '+D.meta.gc.nearStart+' ~ '+D.meta.gc.nearEnd);
+
+/* ---------- 下拉填充 ---------- */
+function fillCtry(sel, scope){
+  if(!sel) return;
+  const rows = CF[scope].countries || [];
+  const opts = ['<option value="'+CTRY_ALL+'">全部收货国（'+rows.length+' 国）</option>'];
+  rows.forEach(c => {
+    /* 2026-12-15 用户「单量不要显示在这里太丑了」→ 下拉只留国家名 + 代码，单量放图表/表里看 */
+      opts.push('<option value="'+c.code+'">'+c.name+' '+c.code+'</option>');
+  });
+  sel.innerHTML = opts.join('');
+}
+function fillPeriod(sel, withNear){
+  if(!sel) return;
+  const opts = ['<option value="'+PALL+'">全区间累计</option>'];
+  if(withNear) opts.push('<option value="'+PNEAR+'">近 30 天</option>');
+  MONTHS.forEach(m => {
+    opts.push('<option value="'+m+'">'+periodLabel(m)+(m===D.meta.partialMonth?'（不完整）':'')+'</option>');
+  });
+  sel.innerHTML = opts.join('');
+}
+
+/* ---------- KPI ---------- */
+function kpiCards(scope, code, period){
+  const b = scopeBlock(scope, code, period);
+  const g = GROUPS[scope];
+  const lab = periodLabel(period);
+  const single = code && code !== CTRY_ALL;
+  const base = single ? blk(countryRow(scope, code).all) : blk(CF[scope].totals.all);
+  if(period === PALL){
+    const alt = single ? null : g.near;
+    return [
+      {cls:'self', label:'自提单（全区间累计）', value:fmt(b.self), unit:'单',
+       foot:'占全区间累计 '+(b.total?pct(b.self/b.total*100):'—')},
+      {cls:'non', label:'一件代发单（全区间累计）', value:fmt(b.non), unit:'单',
+       foot:'占全区间累计 '+(b.total?pct(b.non/b.total*100):'—')},
+      {cls:'', label:'自提率（全区间累计）', value:pct(b.rate), unit:'',
+       foot:fmt(b.total)+' 单合计'},
+      single
+        ? {cls:'', label:'该收货国占欧洲/法国合计', value:pct(base.total && g.all.total ? base.total/g.all.total*100 : null), unit:'',
+           foot:fmt(base.total)+' 单｜全部收货国 '+fmt(g.all.total)+' 单'}
+        : {cls:'', label:'自提率（近 30 天）', value:pct(g.near.rate), unit:'',
+           foot:fmt(g.near.total)+' 单｜较全区间 '+ppTxt(g.deltaPP)}
+    ];
+  }
+  const d = (b.rate===null || base.rate===null) ? null : +(b.rate - base.rate).toFixed(2);
+  return [
+    {cls:'self', label:'自提单（'+lab+'）', value:fmt(b.self), unit:'单',
+     foot:'占 '+lab+' '+(b.total?pct(b.self/b.total*100):'—')},
+    {cls:'non', label:'一件代发单（'+lab+'）', value:fmt(b.non), unit:'单',
+     foot:'占 '+lab+' '+(b.total?pct(b.non/b.total*100):'—')},
+    {cls:'', label:'自提率（'+lab+'）', value:pct(b.rate), unit:'',
+     foot:fmt(b.total)+' 单合计'+(period===D.meta.partialMonth?'｜不完整月':'')},
+    {cls:'', label:lab+' 自提率 − 全区间', value:(d===null?'—':((d>0?'+':'')+d.toFixed(2)+'pp')), unit:'',
+     foot:'全区间累计 '+pct(base.rate)+'｜不是环比'}
+  ];
+}
+function renderKpis(id, scope, code, period){
+  setHTML(id, kpiCards(scope, code, period).map(c =>
+    '<div class="kpi '+c.cls+'"><div class="label">'+c.label+'</div>'
+    + '<div class="value">'+c.value+(c.unit?'<small>'+c.unit+'</small>':'')+'</div>'
+    + '<div class="foot">'+c.foot+'</div></div>').join(''));
+}
+
+/* ---------- 圆盘（两个并排：左=所选区间，右=参照） ---------- */
+function pieOption(b){
+  const total = b.total || 0;
+  return {
+    animation:false,
+    title:{
+      text: b.rate===null ? '—' : b.rate.toFixed(1)+'%',
+      subtext: '自提率',
+      left:'center', top:'33%',
+      textStyle:{fontSize:20, fontWeight:600, color:'#0F6E56'},
+      subtextStyle:{fontSize:11, color:'#6b7280'}
+    },
+    tooltip:{trigger:'item',
+      formatter:function(p){
+        return p.marker + p.name + '：' + fmt(p.value) + ' 单（' + p.percent + '%）';
+      }},
+    legend:{bottom:2, itemWidth:10, itemHeight:8, textStyle:{fontSize:11}},
+    series:[{
+      name:'自提结构', type:'pie', radius:['58%','78%'], center:['50%','46%'],
+      avoidLabelOverlap:true,
+      itemStyle:{borderColor:'#fff', borderWidth:2},
+      label:{show:true, formatter:'{d}%', fontSize:11, color:'#5F5E5A'},
+      labelLine:{length:6, length2:6},
+      data:[
+        /* 颜色写在 data 项上，图例色块才与扇形一致 */
+        {name:'自提单', value:b.self, itemStyle:{color:'#0F6E56'}},
+        {name:'一件代发', value:b.non, itemStyle:{color:'#185FA5'}}
+      ]
+    }]
+  };
+}
+function renderPies(scope, code, period, ids, caps, hintId){
+  const single = code && code !== CTRY_ALL;
+  /* 两个圆盘的对照关系：
+     - 全部收货国：左 = 所选区间，右 = 近 30 天 / 全区间（互为对照）；
+     - 单一收货国：单国没有「近 30 天」档，右盘改为**全部收货国同区间**做对照，
+       否则左右两盘算的是同一批单，两个盘子会长得一模一样。 */
+  const left = scopeBlock(scope, code, period);
+  let right, rightLab;
+  if(single){
+    right = scopeBlock(scope, CTRY_ALL, period);
+    rightLab = periodLabel(period) + ' · 全部收货国';
+  }else{
+    const refKey = period === PNEAR ? PALL : PNEAR;
+    right = scopeBlock(scope, code, refKey);
+    rightLab = periodLabel(refKey);
+  }
+  setHTML(caps[0], '<b>'+periodLabel(period)+'</b>'
+    + (single ? ' · ' + ctryName(scope, code) : '')
+    + ' ｜ 合计 '+fmt(left.total)+' 单');
+  if(right){
+    setHTML(caps[1], '<b>'+rightLab+'</b> ｜ 合计 '+fmt(right.total)+' 单');
+    const e = el(ids[1]);
+    if(e) e.parentNode.style.display = '';
+  }else{
+    setHTML(caps[1], '该口径无对照盘');
+    const e = el(ids[1]);
+    if(e) e.parentNode.style.display = 'none';
+  }
+  setHTML(hintId,
+    '左边 = 所选区间（'+periodLabel(period)+'），右边 = 对照'
+    + (single
+        ? '（单国按自然月统计，没有「近 30 天」档，右盘换成全部收货国同区间，用来比自提结构）'
+        : (period === PNEAR ? '（已选近 30 天，对照取全区间累计）' : '（近 30 天）'))
+    + '；环上百分比是单量占比，中心是自提率。');
+  return {left, right};
+}
+
+/* ---------- 图表基础设施 ---------- */
+var CHARTS = {};
+function chart(id){
+  const c = el(id);
+  if(!c || typeof echarts === 'undefined' || !echarts.init) return null;
+  if(!CHARTS[id]) CHARTS[id] = echarts.init(c);
+  return CHARTS[id];
+}
+/* 卡片按行等高了，图表容器的高度会跟着行高变化（窗口缩放 / 卡片内容变高变矮）——
+   用 ResizeObserver 让 echarts 跟着重算，否则画布会被拉伸糊掉或留白 */
+if(window.ResizeObserver){
+  const ro = new ResizeObserver(function(list){
+    list.forEach(function(en){
+      const inst = CHARTS[en.target.id];
+      if(inst){ try{ inst.resize(); }catch(e){} }
+    });
+  });
+  document.querySelectorAll('.chart').forEach(function(c){ ro.observe(c); });
+}
+
+function gridBox(top, bottom, left, right){
+  return {top:top===undefined?34:top, bottom:bottom===undefined?26:bottom,
+          left:left===undefined?52:left, right:right===undefined?18:right, containLabel:true};
+}
+
+/* 各仓自提率：全区间 vs 所选区间 双条（单国时同样口径） */
+function whRateOption(scope, code, period){
+  const keys = D.whOrder;
+  const labels = keys.map(k => D.byWh[k].label);
+  const refKey = (period === PALL) ? PNEAR : period;
+  const hasRef = !(code && code !== CTRY_ALL) || refKey === PALL ? true : false;
+  const second = (code && code !== CTRY_ALL) ? PALL : refKey;
+  return {
+    animation:false,
+    tooltip:{trigger:'axis', axisPointer:{type:'shadow'},
+      formatter:function(p){
+        const k = keys[p[0].dataIndex];
+        const w = D.byWh[k];
+        const b2 = whBlockOf(scope, k, code, second);
+        return w.label + '<br/>全区间 ' + pct(w.all.rate) + '（' + fmt(w.all.total) + ' 单）<br/>'
+             + periodLabel(second) + ' ' + pct(b2.rate) + '（' + fmt(b2.total) + ' 单）';
+      }},
+    legend:{top:0, itemWidth:12, itemHeight:8, textStyle:{fontSize:12}},
+    grid:gridBox(34, 24, 12, 30),
+    xAxis:{type:'value', max:100, axisLabel:{formatter:'{value}%', fontSize:11},
+           splitLine:{lineStyle:{color:'#EEF0F3'}}},
+    yAxis:{type:'category', data:labels, axisTick:{show:false},
+           axisLine:{lineStyle:{color:'#E6E8EC'}}, axisLabel:{fontSize:12, color:'#1f2329'}},
+    series:[
+      {name:'全区间', type:'bar', barMaxWidth:16, barGap:'22%',
+       data:keys.map(k => D.byWh[k].all.rate), itemStyle:{color:'#9DC3E6'},
+       label:{show:true, position:'right', fontSize:11, color:'#5F5E5A',
+              formatter:function(p){ return p.value===null?'':(+p.value).toFixed(1)+'%'; }}},
+      {name:periodLabel(second), type:'bar', barMaxWidth:16,
+       data:keys.map(k => { const b = whBlockOf(scope, k, code, second); return b.rate; }),
+       itemStyle:{color:'#185FA5'},
+       label:{show:true, position:'right', fontSize:11, color:'#185FA5',
+              formatter:function(p){ return p.value===null?'':(+p.value).toFixed(1)+'%'; }}}
+    ]
+  };
+}
+
+/* 逐月单线：欧洲/法国 合计（或单国）自提率 */
+function trendOption(scope, code, period){
+  const series = monthRateSeries(scope, code);
+  const data = series.map(function(v, i){
+    if(v === null) return null;
+    const r = GROUPS[scope].byMonth[i];
+    if(!code || code === CTRY_ALL){
+      if(r && r.partial) return {value:v, symbol:'circle', symbolSize:9,
+                                itemStyle:{color:'#BA7517', borderColor:'#BA7517'}};
+      if(r && r.understated) return {value:v, symbol:'emptyCircle', symbolSize:8,
+                                    itemStyle:{color:'#fff', borderColor:'#185FA5', borderWidth:2}};
+    }
+    return v;
+  });
+  const marks = [];
+  if(!code || code === CTRY_ALL){
+    if(D.meta.selfFromFR04 && MONTHS.indexOf(D.meta.selfFromFR04) > 0){
+      marks.push({xAxis:D.meta.selfFromFR04,
+        label:{formatter:'FR04+FR08 自提上线', fontSize:10, color:'#BA7517', position:'end', distance:4},
+        lineStyle:{color:'#E5B769', type:'dashed', width:1}});
+    }
+    if(D.meta.frviFrom && MONTHS.indexOf(D.meta.frviFrom) > 0){
+      marks.push({xAxis:D.meta.frviFrom,
+        label:{formatter:'FRVI 仓启用', fontSize:10, color:'#0F6E56', position:'end', distance:4},
+        lineStyle:{color:'#7FC8B0', type:'dashed', width:1}});
+    }
+  }
+  if(isMonth(period) && MONTHS.indexOf(period) > 0){
+    marks.push({xAxis:period,
+      label:{formatter:'所选', fontSize:10, color:'#185FA5', position:'end', distance:4},
+      lineStyle:{color:'#185FA5', type:'solid', width:1.4}});
+  }
+  return {
+    animation:false,
+    tooltip:{trigger:'axis', axisPointer:{type:'line'},
+      formatter:function(p){
+        const i = p[0].dataIndex, m = MONTHS[i];
+        const b = scopeBlock(scope, code, m);
+        const head = m + (m === D.meta.partialMonth ? '（不完整月）' : '') + '<br/>';
+        const body = p.map(function(x){
+          const v = (x.value && typeof x.value === 'object') ? x.value.value : x.value;
+          return x.marker + x.seriesName + '：' + (v===null||v===undefined ? '无样本' : (+v).toFixed(2)+'%');
+        }).join('<br/>');
+        return head + body + '<br/>合计 ' + fmt(b.total) + ' 单｜自提 ' + fmt(b.self) + ' 单';
+      }},
+    legend:{top:0, itemWidth:14, itemHeight:8, textStyle:{fontSize:12}},
+    grid:gridBox(52, 30, 46, 18),
+    xAxis:{type:'category', data:MONTHS, boundaryGap:false,
+           axisLine:{lineStyle:{color:'#E6E8EC'}}, axisLabel:{fontSize:11, color:'#5F5E5A'}},
+    yAxis:{type:'value', min:0, max:100, interval:25,
+           axisLabel:{formatter:'{value}%', fontSize:11},
+           splitLine:{lineStyle:{color:'#EEF0F3'}}},
+    series:[{
+      name: code && code !== CTRY_ALL ? (ctryName(scope, code)+' 自提率') : (scope === 'europe' ? '欧洲合计' : '法国全部仓库合计'),
+      type:'line', data:data, smooth:true, symbolSize:6,
+      lineStyle:{width:2.4, color: scope === 'europe' ? '#185FA5' : '#A32D2D'},
+      itemStyle:{color: scope === 'europe' ? '#185FA5' : '#A32D2D'},
+      connectNulls:false,
+      markLine: marks.length ? {symbol:'none', silent:true, data:marks} : undefined
+    }]
+  };
+}
+
+/* 多仓逐月折线 */
+function whTrendOption(scope, code, extra){
+  const WH_COLOR = {FR04:'#185FA5', UK:'#BA7517', DE:'#6B4FA8', FRVI:'#0F6E56'};
+  let series = D.whOrder.filter(k => (CF[scope].whs || []).indexOf(k) >= 0).map(function(k){
+    return {
+      name:D.byWh[k].label, type:'line', data:whMonthSeries(scope, k, code), smooth:true,
+      symbolSize:4, connectNulls:false,
+      lineStyle:{width:2, color:WH_COLOR[k]}, itemStyle:{color:WH_COLOR[k]}
+    };
+  });
+  if(extra) series = series.concat(extra);
+  return {
+    animation:false,
+    tooltip:{trigger:'axis', axisPointer:{type:'line'},
+      formatter:function(p){
+        return p[0].axisValue + '<br/>' + p.map(function(x){
+          const v = x.value;
+          return x.marker + x.seriesName + '：' + (v===null||v===undefined ? '无样本 / 未启用' : (+v).toFixed(2)+'%');
+        }).join('<br/>');
+      }},
+    legend:{top:0, itemWidth:14, itemHeight:8, textStyle:{fontSize:11.5}},
+    grid:gridBox(42, 30, 46, 18),
+    xAxis:{type:'category', data:MONTHS, boundaryGap:false,
+           axisLine:{lineStyle:{color:'#E6E8EC'}}, axisLabel:{fontSize:11, color:'#5F5E5A'}},
+    yAxis:{type:'value', min:0, max:100, interval:25,
+           axisLabel:{formatter:'{value}%', fontSize:11},
+           splitLine:{lineStyle:{color:'#EEF0F3'}}},
+    series:series
+  };
+}
+
+/* ---------- 分仓表 ---------- */
+function whTable(scope, code, period, tableId, hintId){
+  const single = code && code !== CTRY_ALL;
+  const keys = D.whOrder.filter(k => (CF[scope].whs || []).indexOf(k) >= 0);
+  const everything = CF[scope].totals;
+  let h = '';
+  if(!single){
+    const showMonth = isMonth(period);
+    let head = ['仓库','服务商','全区间单量','自提单','一件代发','自提率',
+                '近30天单量','近30天自提','近30天自提率','较全区间','自提通道起'];
+    if(showMonth) head = head.concat([period+' 单量', period+' 自提', period+' 自提率']);
+    h += '<thead><tr>' + head.map((x,i) => '<th'+(i>=2?' class="num"':'')+'>'+x+'</th>').join('') + '</tr></thead><tbody>';
+    keys.forEach(function(k){
+      const w = D.byWh[k];
+      h += '<tr><td>'+w.label+'</td><td><span class="tag gray">'+w.provider+'</span></td>'
+        + '<td class="num">'+fmt(w.all.total)+'</td><td class="num">'+fmt(w.all.self)+'</td>'
+        + '<td class="num">'+fmt(w.all.non)+'</td><td class="num"><b>'+pct(w.all.rate)+'</b></td>'
+        + '<td class="num">'+fmt(w.near.total)+'</td><td class="num">'+fmt(w.near.self)+'</td>'
+        + '<td class="num"><b>'+pct(w.near.rate)+'</b></td><td class="num">'+ppTxt(w.deltaPP)+'</td>'
+        + '<td><span class="tag teal">'+w.selfFrom+' 起</span></td>';
+      if(showMonth){
+        const mb = whBlockOf(scope, k, CTRY_ALL, period);
+        h += '<td class="num">'+fmt(mb.total)+'</td><td class="num">'+fmt(mb.self)+'</td>'
+          + '<td class="num"><b>'+pct(mb.rate)+'</b></td>';
+      }
+      h += '</tr>';
+    });
+    const g = GROUPS[scope];
+    h += '<tr class="sum"><td>'+CF[scope].label+'</td><td>—</td>'
+      + '<td class="num">'+fmt(g.all.total)+'</td><td class="num">'+fmt(g.all.self)+'</td>'
+      + '<td class="num">'+fmt(g.all.non)+'</td><td class="num">'+pct(g.all.rate)+'</td>'
+      + '<td class="num">'+fmt(g.near.total)+'</td><td class="num">'+fmt(g.near.self)+'</td>'
+      + '<td class="num">'+pct(g.near.rate)+'</td><td class="num">'+ppTxt(g.deltaPP)+'</td><td>—</td>';
+    if(showMonth){
+      const mb = scopeBlock(scope, CTRY_ALL, period);
+      h += '<td class="num">'+fmt(mb.total)+'</td><td class="num">'+fmt(mb.self)+'</td>'
+        + '<td class="num">'+pct(mb.rate)+'</td>';
+    }
+    h += '</tr></tbody>';
+    setHTML(hintId, '自提率 = 自提单 ÷ 该仓单量。「较全区间」= 近 30 天自提率 − 全区间自提率（百分点），'
+      + '<b>不是环比</b>。自提通道起 = 该仓自提通道最早有单的自然月，之前该仓自提单恒为 0，属口径缺口不是业务归零。'
+      + (showMonth ? '｜右侧三列是所选区间 <b>'+periodLabel(period)+'</b>。' : ''));
+  }else{
+    const tot = scopeBlock(scope, code, period);
+    h += '<thead><tr><th>仓库</th><th>服务商</th><th class="num">单量</th><th class="num">自提单</th>'
+       + '<th class="num">一件代发</th><th class="num">自提率</th><th class="num">占该国合计</th></tr></thead><tbody>';
+    keys.forEach(function(k){
+      const w = D.byWh[k];
+      const b = whBlockOf(scope, k, code, period);
+      h += '<tr><td>'+w.label+'</td><td><span class="tag gray">'+w.provider+'</span></td>'
+        + '<td class="num">'+fmt(b.total)+'</td><td class="num">'+fmt(b.self)+'</td>'
+        + '<td class="num">'+fmt(b.non)+'</td><td class="num"><b>'+pct(b.rate)+'</b></td>'
+        + '<td class="num">'+(tot.total?pct(b.total/tot.total*100):'—')+'</td></tr>';
+    });
+    h += '<tr class="sum"><td>'+ctryName(scope, code)+' 合计</td><td>—</td>'
+      + '<td class="num">'+fmt(tot.total)+'</td><td class="num">'+fmt(tot.self)+'</td>'
+      + '<td class="num">'+fmt(tot.non)+'</td><td class="num">'+pct(tot.rate)+'</td>'
+      + '<td class="num">'+(tot.total?'100.00%':'—')+'</td></tr></tbody>';
+    setHTML(hintId, '按收货国 <b>'+ctryName(scope, code)+'</b> + 统计区间 <b>'+periodLabel(period)+'</b> 过滤后的分仓明细'
+      + '（只算发往该国的单）；「占该国合计」= 该仓单量 ÷ 该国单量。');
+  }
+  el(tableId).innerHTML = h;
+}
+
+/* ---------- 收货国家分布 ---------- */
+function ccRows(scope, period, topN){
+  const i = MONTHS.indexOf(period);
+  /* 这一块只讲自提单：0 单国家不进榜，且按**自提单**排序（不是按总单量） */
+  const rows = (CF[scope].countries || [])
+    .filter(c => ccSelfOf(c, period) > 0)
+    .sort((a,b) => ccSelfOf(b, period) - ccSelfOf(a, period));
+  const TOP = topN || 12;
+  const head = rows.slice(0, TOP), tail = rows.slice(TOP);
+  const totSelf = rows.reduce((s,c) => s + ccSelfOf(c, period), 0);
+  const restSelf = tail.reduce((s,c) => s + ccSelfOf(c, period), 0);
+  return {head, tail, totSelf,
+          rest: tail.length ? {n: tail.length, self: restSelf, share: totSelf ? +(restSelf/totSelf*100).toFixed(2) : null} : null};
+}
+function ccOption(scope, period){
+  const r = ccRows(scope, period);
+  const items = r.head.map(c => {
+    const s = period === PALL ? c.all[0] : (c.byMonth[MONTHS.indexOf(period)] || [0,0])[0];
+    return {name: c.name + ' ' + c.code, code: c.code, self: s,
+            share: r.totSelf ? +(s/r.totSelf*100).toFixed(2) : null};
+  });
+  if(r.rest) items.push({name:'其余 '+r.rest.n+' 国', code:'—', self:r.rest.self, share:r.rest.share});
+  const rev = items.slice().reverse();
+  return {
+    animation:false,
+    tooltip:{trigger:'axis', axisPointer:{type:'shadow'},
+      formatter:function(p){
+        const it = rev[p[0].dataIndex];
+        return it.name + '<br/>' + fmt(it.self) + ' 单自提（' + (it.share===null?'—':it.share.toFixed(2)+'%') + '）';
+      }},
+    grid:{left:78, right:62, top:10, bottom:20},
+    xAxis:{type:'value', axisLabel:{fontSize:10, color:'#6b7280'},
+           splitLine:{lineStyle:{color:'#EEF0F3'}}},
+    yAxis:{type:'category', data:rev.map(i => i.name),
+           axisLabel:{color:'#6b7280', fontSize:10},
+           axisLine:{lineStyle:{color:'#e6e8ec'}}},
+    series:[{
+      name:'自提单', type:'bar', barMaxWidth:16,
+      data:rev.map(i => ({value:i.self, itemStyle:{color:'#0F6E56', borderRadius:[0,3,3,0]}})),
+      label:{show:true, position:'right', color:'#6b7280', fontSize:10,
+             formatter:function(p){ return fmt(p.value); }}
+    }]
+  };
+}
+function ccOptionOne(scope, code, period){
+  const c = countryRow(scope, code);
+  const arr = (c && c.byMonth) || [];
+  const self = MONTHS.map((m,i) => (arr[i] ? arr[i][0] : 0));
+  return {
+    animation:false,
+    tooltip:{trigger:'axis', axisPointer:{type:'shadow'},
+      formatter:function(p){
+        const i = p[0].dataIndex;
+        const b = blk(arr[i]);
+        return MONTHS[i] + '<br/>自提 ' + fmt(b.self) + ' 单<br/>该国该月合计 ' + fmt(b.total) + ' 单（自提率 ' + pct(b.rate) + '）';
+      }},
+    grid:{left:12, right:12, top:16, bottom:24, containLabel:true},
+    xAxis:{type:'category', data:MONTHS.map(m => m.slice(5)+'月'), axisLine:{lineStyle:{color:'#E6E8EC'}},
+           axisLabel:{fontSize:10, color:'#5F5E5A'}},
+    yAxis:{type:'value', axisLabel:{fontSize:10, color:'#6b7280'},
+           splitLine:{lineStyle:{color:'#EEF0F3'}}},
+    series:[{
+      name:'自提单', type:'bar', barMaxWidth:22,
+      data:self.map(v => ({value:v, itemStyle:{color:'#0F6E56', borderRadius:[3,3,0,0]}})),
+      label:{show:true, position:'top', fontSize:9, color:'#6b7280',
+             formatter:function(p){ return p.value ? fmt(p.value) : ''; }}
+    }]
+  };
+}
+function ccSelfOf(c, period){
+  return period === PALL ? c.all[0] : ((c.byMonth[MONTHS.indexOf(period)] || [0,0])[0]);
+}
+function ccTable(scope, period){
+  const r = ccRows(scope, period);
+  let h = '<thead><tr><th>国家</th><th class="num">自提单</th><th class="num">占比</th></tr></thead><tbody>';
+  r.head.forEach(function(c){
+    const s = ccSelfOf(c, period);
+    h += '<tr><td>'+c.name+' <span class="tag gray">'+c.code+'</span></td>'
+      + '<td class="num">'+fmt(s)+'</td><td class="num">'+(r.totSelf?pct(s/r.totSelf*100):'—')+'</td></tr>';
+  });
+  if(r.rest) h += '<tr><td>其余 '+r.rest.n+' 国</td><td class="num">'+fmt(r.rest.self)+'</td><td class="num">'+pct(r.rest.share)+'</td></tr>';
+  h += '<tr class="sum"><td>'+CF[scope].label+' 合计</td><td class="num">'+fmt(r.totSelf)+'</td>'
+    + '<td class="num">'+(r.totSelf?'100.00%':'—')+'</td></tr></tbody>';
+  return h;
+}
+function ccTableOne(scope, code, period){
+  const c = countryRow(scope, code);
+  const arr = (c && c.byMonth) || [];
+  const tot = arr.reduce((s,x) => s + (x?x[0]:0), 0);
+  let h = '<thead><tr><th>月份</th><th class="num">自提单</th><th class="num">占比</th></tr></thead><tbody>';
+  MONTHS.forEach(function(m, i){
+    const s = arr[i] ? arr[i][0] : 0;
+    h += '<tr><td>'+periodLabel(m)+(m===D.meta.partialMonth?' <span class="tag amber">不完整</span>':'')+'</td>'
+      + '<td class="num">'+fmt(s)+'</td><td class="num">'+(tot?pct(s/tot*100):'—')+'</td></tr>';
+  });
+  h += '<tr class="sum"><td>'+ctryName(scope, code)+' 合计</td><td class="num">'+fmt(tot)+'</td><td class="num">100.00%</td></tr></tbody>';
+  return h;
+}
+
+/* ---------- 三个模块各自的渲染 ---------- */
+function renderModule(scope, st, ids){
+  const single = st.ctry !== CTRY_ALL;
+  if(single && st.period === PNEAR) st.period = PALL;      // 单国没有近 30 天档
+  const g = GROUPS[scope];
+
+  /* 下拉回填 */
+  const selC = el(ids.ctry), selP = el(ids.period);
+  if(selC && selC.value !== st.ctry) selC.value = st.ctry;
+  fillPeriod(selP, !single);
+  selP.value = st.period;
+
+  /* 模块副标题 */
+  const b = scopeBlock(scope, st.ctry, st.period);
+  setHTML(ids.sub, (scope === 'europe' ? '欧洲 4 组 = 派速捷法国仓 FR04+FR08 + 谷仓 UK / DE / FRVI'
+                                       : '法国全部仓库 = 派速捷 FR04+FR08 + 谷仓 FRVI（巴黎7）')
+    + '｜<b>' + ctryName(scope, st.ctry) + '</b> · ' + periodLabel(st.period)
+    + '：自提 ' + fmt(b.self) + ' 单 / 一件代发 ' + fmt(b.non) + ' 单（合计 ' + fmt(b.total) + ' 单）');
+
+  renderKpis(ids.kpis, scope, st.ctry, st.period);
+  renderPies(scope, st.ctry, st.period, ids.pies, ids.caps, ids.pieHint);
+  whTable(scope, st.ctry, st.period, ids.tb, ids.tbHint);
+
+  /* 图 */
+  let c;
+  if((c = chart(ids.pies[0]))) c.setOption(pieOption(scopeBlock(scope, st.ctry, st.period)), true);
+  /* 右盘：单国 → 全部收货国同区间；否则 近30天 ↔ 全区间 互为对照（与 renderPies 的标题口径一致） */
+  const rightBlock = single
+    ? scopeBlock(scope, CTRY_ALL, st.period)
+    : scopeBlock(scope, st.ctry, st.period === PNEAR ? PALL : PNEAR);
+  if((c = chart(ids.pies[1])) && rightBlock) c.setOption(pieOption(rightBlock), true);
+  if((c = chart(ids.whRate))) c.setOption(whRateOption(scope, st.ctry, st.period), true);
+  if(ids.trend && (c = chart(ids.trend))) c.setOption(trendOption(scope, st.ctry, st.period), true);
+  if(ids.whTrend && (c = chart(ids.whTrend))){
+    const extra = (scope === 'europe') ? null : [{
+      name:'法国全部仓库合计', type:'line', data:monthRateSeries('france', st.ctry), smooth:true, symbolSize:5,
+      connectNulls:false, lineStyle:{width:2.6, color:'#A32D2D'}, itemStyle:{color:'#A32D2D'}
+    }];
+    c.setOption(whTrendOption(scope, st.ctry, extra), true);
+  }
+}
+
+/* 模块三：收货国家分布 / 单国逐月 */
+function renderCc(){
+  const st = M3;
+  const selC = el('ccCtry'), selP = el('ccPeriod');
+  if(selC && selC.value !== st.ctry) selC.value = st.ctry;
+  selP.value = st.period;
+  const single = st.ctry !== CTRY_ALL;
+  let c;
+
+  setHTML('ccSub', '只统计<b>自提单</b>，按订单收货国家；与上面按发货仓的口径不同，不要混用。'
+    + '收货国家按自然月归集，谷仓没有逐日收货国数据，所以这一块没有「近 30 天」档。');
+
+  [['europe','tbCcEu','hintCcEu','chCcEu'], ['france','tbCcFr','hintCcFr','chCcFr']].forEach(function(t){
+    const scope = t[0];
+    if(single){
+      const c0 = countryRow(scope, st.ctry);
+      const has = c0 && c0.all[0] > 0;
+      el(t[1]).innerHTML = has ? ccTableOne(scope, st.ctry, st.period) : '<tbody><tr><td class="muted">该口径下该国没有自提单</td></tr></tbody>';
+      if((c = chart(t[3]))){
+        c.setOption(has ? ccOptionOne(scope, st.ctry, st.period) : {animation:false, title:{text:'该国在该口径下没有自提单', left:'center', top:'45%', textStyle:{fontSize:12, color:'#6b7280'}}}, true);
+      }
+      setHTML(t[2], ctryName(scope, st.ctry) + ' 逐月自提单'
+        + (has ? '｜全区间 ' + fmt(c0.all[0]) + ' 单，占该口径自提单 ' + pct(c0.all[0]/CF[scope].totals.all[0]*100) : ''));
+    }else{
+      el(t[1]).innerHTML = ccTable(scope, st.period);
+      if((c = chart(t[3]))) c.setOption(ccOption(scope, st.period), true);
+      const r = ccRows(scope, st.period);
+      const top = r.head[0];
+      const topSelf = top ? ccSelfOf(top, st.period) : 0;
+      const nCountry = r.head.length + (r.rest ? r.rest.n : 0);
+      setHTML(t[2], periodLabel(st.period) + '：' + nCountry + ' 国 · 合计 '
+        + fmt(r.totSelf) + ' 单自提单'
+        + (top ? ' · ' + top.name + ' ' + fmt(topSelf) + '（' + pct(r.totSelf ? topSelf/r.totSelf*100 : null) + '）' : ''));
+    }
+  });
+}
+
+/* ---------- 状态与事件 ---------- */
+const M1 = {ctry: CTRY_ALL, period: PALL};
+const M2 = {ctry: CTRY_ALL, period: PALL};
+const M3 = {ctry: CTRY_ALL, period: PALL};
+
+const IDS1 = {ctry:'euCtry', period:'euPeriod', sub:'euSub', kpis:'kpisEu',
+  pies:['chEuPieA','chEuPieB'], caps:['euPieCapA','euPieCapB'], pieHint:'hintEuPie',
+  whRate:'chWhRate', trend:'chEuTrend', whTrend:'chEuWh', tb:'tbEu', tbHint:'hintTbEu'};
+const IDS2 = {ctry:'frCtry', period:'frPeriod', sub:'frSub', kpis:'kpisFr',
+  pies:['chFrPieA','chFrPieB'], caps:['frPieCapA','frPieCapB'], pieHint:'hintFrPie',
+  whRate:null, trend:null, whTrend:'chFrTrend', tb:'tbFr', tbHint:'hintTbFr'};
+
+function renderAll(){
+  renderModule('europe', M1, IDS1);
+  /* 法国模块没有「各仓自提率对比」卡，把这张卡的图也让给法国不合适 → 单独挂到欧洲卡；
+     法国模块只保留 圆盘 + 逐月 + 分仓表 */
+  renderModule('france', M2, IDS2);
+  renderCc();
+}
+window.__renderCharts = renderAll;
+
+/* 控件：每个模块自己一组「收货国家 + 统计区间」，互不干扰 */
+fillCtry(el('euCtry'), 'europe');
+fillCtry(el('frCtry'), 'france');
+fillCtry(el('ccCtry'), 'europe');
+fillPeriod(el('euPeriod'), true);
+fillPeriod(el('frPeriod'), true);
+fillPeriod(el('ccPeriod'), false);
+
+el('euCtry').addEventListener('change', function(){ M1.ctry = this.value; if(M1.ctry !== CTRY_ALL && M1.period === PNEAR) M1.period = PALL; renderModule('europe', M1, IDS1); });
+el('euPeriod').addEventListener('change', function(){ M1.period = this.value; renderModule('europe', M1, IDS1); });
+el('frCtry').addEventListener('change', function(){ M2.ctry = this.value; if(M2.ctry !== CTRY_ALL && M2.period === PNEAR) M2.period = PALL; renderModule('france', M2, IDS2); });
+el('frPeriod').addEventListener('change', function(){ M2.period = this.value; renderModule('france', M2, IDS2); });
+el('ccCtry').addEventListener('change', function(){ M3.ctry = this.value; renderCc(); });
+el('ccPeriod').addEventListener('change', function(){ M3.period = this.value; renderCc(); });
+
+/* 固定的提示文案 */
+setHTML('hintWhRate', '浅蓝 = 全区间，深蓝 = 所选区间（选全区间时对照近 30 天；选单国且无近 30 天时对照全区间）。'
+  + 'FR04+FR08 / FRVI 自提通道上线晚，全区间值天然偏低。');
+setHTML('hintEuTrend', '合计自提率 = 自提单 ÷ 单量。<b>空心点</b> = 当月有仓还没有自提通道（FR04+FR08 2026-07 之前），'
+  + '数值被低估；<b>橙色点</b> = 不完整月。选了单国后不再画这两个口径标记。');
+setHTML('legendEuTrend',
+  '<span><i style="background:#185FA5"></i>正常月份</span>'
+  + '<span><i style="background:#fff;border:2px solid #185FA5"></i>低估月（有仓无自提通道）</span>'
+  + '<span><i style="background:#BA7517"></i>不完整月</span>');
+setHTML('hintEuWh', '分仓逐月自提率。缺口处留空 = 该月该仓没有样本或自提通道未上线，不画 0%。');
+setHTML('hintFrTrend', '红线 = 法国全部仓库合计；蓝线 = FR04+FR08；绿线 = FRVI（2026-10 启用）。');
+
+renderAll();
+
+window.addEventListener('resize', function(){
+  Object.keys(CHARTS).forEach(function(k){ try{ CHARTS[k].resize(); }catch(e){} });
+});
+</script>
+
+<!-- ---- echarts 加载闸门（与派速捷 / 谷仓看板同一套）---------------------------
+     页面主体（KPI / 表格 / 提示）先渲染，图表库异步加载；三个镜像依次尝试、每个 6 秒超时，
+     全部失败时只把图表位换成提示文字，其余内容照常可读。 -->
+<script>
+(function(){
+  var MIRRORS = [
+    'https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js',
+    'https://unpkg.com/echarts@5.5.1/dist/echarts.min.js',
+    'https://registry.npmmirror.com/echarts/5.5.1/files/dist/echarts.min.js'
+  ];
+  var PER_TIMEOUT = 6000;
+
+  function markFail(msg){
+    var n = document.getElementById('echartsNote');
+    if(n) n.textContent = msg;
+    document.querySelectorAll('.chart').forEach(function(el){
+      if(!el.querySelector('canvas')){
+        var p = document.createElement('div');
+        p.className = 'muted';
+        p.style.cssText = 'padding:14px 2px;font-size:12px';
+        p.textContent = '图表未能加载（网络无法访问图表库），上方数字与下方明细不受影响。';
+        el.appendChild(p);
+      }
+    });
+  }
+
+  function loadOne(url, cb){
+    var s = document.createElement('script');
+    var done = false;
+    var timer = setTimeout(function(){ if(!done){ done = true; s.onerror(); } }, PER_TIMEOUT);
+    s.onload = function(){ if(done) return; done = true; clearTimeout(timer); cb(true); };
+    s.onerror = function(){ if(done) return; done = true; clearTimeout(timer); cb(false); };
+    s.src = url;
+    document.head.appendChild(s);
+  }
+
+  function attempt(i){
+    if(i >= MIRRORS.length){
+      markFail('图表未能加载：三个镜像均不可达（网络问题）。数字与明细仍可正常查看。');
+      return;
+    }
+    var note = document.getElementById('echartsNote');
+    if(note) note.textContent = '正在加载图表库（第 ' + (i+1) + ' 个镜像）…';
+    loadOne(MIRRORS[i], function(ok){
+      if(ok){
+        var n = document.getElementById('echartsNote');
+        if(n) n.textContent = '';
+        if(window.echarts && typeof window.__renderCharts === 'function'){
+          try{ window.__renderCharts(); }catch(e){ /* 图表失败不阻塞其余内容 */ }
+        }
+      }else{
+        attempt(i+1);
+      }
+    });
+  }
+
+  if(window.echarts){ attempt(0); }
+  else if(document.readyState === 'complete'){ attempt(0); }
+  else window.addEventListener('load', function(){ attempt(0); });
+})();
+</script>
+</body>
+</html>

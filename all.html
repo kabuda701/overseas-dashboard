@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>海外仓履约总览 · 恒宁 HONGKONG HENGNING</title>
+<style>
+  :root{
+    --ink:#1F2421; --ink2:#5F5E5A; --ink3:#8A8A85; --line:#E3E5E8; --bg:#F6F7F8; --card:#FFFFFF;
+    --blue:#185FA5; --blue-l:#E8F0F8; --amber:#BA7517; --amber-l:#FBF0DC; --green:#3B6D11;
+    --violet:#6B4FA8; --violet-l:#F0EBFA; --teal:#0F6E56; --teal-l:#E1F5EE; --red:#A32D2D;
+    --r:10px;
+    /* 平台注入的 64px 云盘顶栏高度，由 JS 实测后覆盖；没注入时按 0 处理 */
+    --plat-top:0px;
+    --tabs-h:64px;
+  }
+  *{box-sizing:border-box}
+  html,body{min-height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+       -webkit-font-smoothing:antialiased}
+
+  /* ---------- 头部 ---------- */
+  header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 20px 14px}
+  .hd{display:flex;align-items:flex-start;gap:16px}
+  .brand{min-width:0;flex:1}
+  .kicker{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);
+          font-weight:600;margin-bottom:4px}
+  h1{margin:0;font-size:21px;font-weight:680;letter-spacing:.3px;line-height:1.25}
+  .sub{color:var(--ink2);font-size:12.5px;margin-top:5px}
+  .sub b{font-weight:600;color:var(--ink)}
+  .sub .sep{color:#C9CBCE;margin:0 7px}
+  .open{flex:none;font-size:12.5px;color:var(--blue);text-decoration:none;font-weight:600;
+        border:1px solid #CFE0F1;background:var(--blue-l);padding:7px 12px;border-radius:8px;
+        white-space:nowrap;transition:background .15s}
+  .open:hover{background:#DCEAF8}
+
+  /* ---------- 欧洲自提模块（2026-12-14 新增，打开主链接就能看到） ---------- */
+  .eu{background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 20px 18px}
+  /* 2026-12-15：这个模块只挂在「派速捷」页签下方 —— 切到谷仓/乐歌/恒健/欧洲页签时整块不出现 */
+  #euMod{display:none}
+  #euMod.on{display:block}
+  .eu-head{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+  .eu-head h2{margin:0;font-size:16px;font-weight:680;letter-spacing:.2px}
+  .eu-head .eu-sub{color:var(--ink2);font-size:12px;margin-top:4px;line-height:1.65}
+  .eu-head .eu-sub b{color:var(--ink);font-weight:600}
+  .eu-more{margin-left:auto;flex:none;font-size:12.5px;color:var(--teal);text-decoration:none;font-weight:600;
+           border:1px solid #BFE3D6;background:var(--teal-l);padding:7px 12px;border-radius:8px;
+           white-space:nowrap;transition:background .15s}
+  .eu-more:hover{background:#D2EFE5}
+  .eu-fold{flex:none;font-size:12px;color:var(--ink3);text-decoration:none;font-weight:600;
+           border-bottom:1px dashed #C9CBCE;padding:2px 0}
+  .eu-fold:hover{color:var(--teal);border-color:var(--teal)}
+  /* 「统计区间」下拉：与派速捷看板同一套样式（.gperiod / .toolbar.sm .pick） */
+  .gperiod{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+           font-size:11.5px;color:var(--ink3)}
+  .gperiod select{font:inherit;font-size:12px;font-weight:600;color:#1f2329;background:#fff;
+                  border:1px solid var(--line);border-radius:8px;padding:5px 8px;cursor:pointer;
+                  max-width:172px;outline:none}
+  .gperiod select:hover{border-color:var(--teal)}
+  .gperiod select:focus{outline:2px solid var(--teal);outline-offset:1px}
+  .toolbar{display:flex;align-items:center;gap:8px;margin:0 0 8px;flex-wrap:wrap}
+  .toolbar select{font:inherit;font-size:12px;color:var(--ink);background:#fff;
+                  border:1px solid var(--line);border-radius:8px;padding:5px 9px;outline:none;cursor:pointer}
+  .toolbar .pick{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink3)}
+  .toolbar .pick select{color:var(--ink);font-weight:500}
+  .toolbar.sm{margin:-2px 0 8px;gap:6px}
+  .toolbar.sm .pick{font-size:11px;color:var(--ink3)}
+  .toolbar.sm .pick select{padding:3px 7px;font-size:12px;border-radius:7px}
+  .eu-head-r{flex:none;display:flex;align-items:center;gap:10px}
+  /* 窄屏（手机 / 半屏预览）：下拉 + 明细入口换到标题下方一行，
+     否则右块会把左边的口径说明挤成一条竖长条，字全断行 */
+  @media (max-width:820px){
+    .eu-head-r{width:100%;justify-content:flex-start;flex-wrap:wrap;gap:8px}
+  }
+  .eu-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+  .eu-kpi{border:1px solid var(--line);border-radius:10px;padding:11px 13px;background:#FBFCFD}
+  .eu-kpi .label{color:var(--ink2);font-size:12px;margin-bottom:5px}
+  .eu-kpi .value{font-size:22px;font-weight:650;line-height:1.2;font-variant-numeric:tabular-nums}
+  .eu-kpi .value.teal{color:var(--teal)}
+  .eu-kpi .foot{color:var(--ink3);font-size:11.5px;margin-top:6px;line-height:1.55}
+  .up{color:var(--teal);font-weight:600}
+  .down{color:var(--red);font-weight:600}
+  .flat{color:var(--ink3)}
+  .eu-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .eu-card{border:1px solid var(--line);border-radius:10px;padding:12px 14px 10px;background:var(--card);
+           display:flex;flex-direction:column;min-width:0}
+  .eu-card h3{margin:0 0 3px;font-size:13.5px;font-weight:650}
+  .eu-card .hint{color:var(--ink2);font-size:11.5px;line-height:1.6;margin-bottom:8px}
+  .eu-chart{width:100%;flex:1 1 208px;min-height:180px;max-height:400px}
+  .eu-legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--ink2);font-size:11.5px;margin:0 0 6px}
+  .eu-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+  .eu-fail{color:var(--ink2);font-size:12px;padding:12px 2px}
+
+  /* ---------- 模块内「收货国家 + 统计区间」下拉（与派速捷同款 .pick） ---------- */
+  .eu-mod{border-top:1px dashed var(--line);margin-top:14px;padding-top:13px}
+  .eu-mod-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:9px}
+  .eu-mod-t{font-size:14px;font-weight:650;letter-spacing:.15px}
+  .eu-mod-s{font-weight:400;color:var(--ink3);font-size:11.5px;margin-left:8px}
+  .eu-mod-c{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .pick{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:11.5px;color:var(--ink3)}
+  .pick select{font:inherit;font-size:12px;font-weight:600;color:#1f2329;background:#fff;
+               border:1px solid var(--line);border-radius:8px;padding:5px 8px;cursor:pointer;
+               max-width:190px;outline:none}
+  .pick select:hover{border-color:var(--teal)}
+  .pick select:focus{outline:2px solid var(--teal);outline-offset:1px}
+  .eu-charts.trio{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .eu-charts.trio > .eu-card:nth-child(3){grid-column:1 / -1}
+  /* 收货国家两卡：窄屏也并排（横条图本来就窄） */
+  .eu-charts.duo{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .eu-charts > .eu-card{min-width:0}
+  @media (max-width:760px){ .eu-charts.duo{grid-template-columns:1fr} }
+  /* 宽屏：圆盘 ×2 + 逐月挤在一行，模块高度少一半 */
+  @media (min-width:1000px){
+    .eu-charts.trio{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .eu-charts.trio > .eu-card:nth-child(3){grid-column:auto}
+  }
+  .eu-chart.pie{flex:0 0 auto;height:228px}
+  .eu-card h3.pie-h{color:var(--ink2);font-weight:600;font-size:12px;margin-bottom:2px}
+  /* ---------- 页签（吸顶：往下滚到子看板时仍能切档） ---------- */
+  .tabsbar{position:sticky;top:var(--plat-top,0px);z-index:20;background:var(--bg);padding:10px 20px 0}
+  .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .tab{position:relative;display:flex;align-items:center;gap:11px;text-align:left;
+       border:1px solid var(--line);background:#FAFBFC;border-radius:var(--r) var(--r) 0 0;
+       border-bottom:none;padding:11px 14px 12px;cursor:pointer;font:inherit;color:var(--ink2);
+       transition:background .15s,border-color .15s}
+  .tab:hover{background:#F2F5F8}
+  .tab::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:transparent;border-radius:2px}
+  .tab[aria-selected="true"]{background:var(--card);color:var(--ink);border-color:#D6D9DD}
+  .tab[data-key="fr04"][aria-selected="true"]::after{background:var(--blue)}
+  .tab[data-key="gc"][aria-selected="true"]::after{background:var(--amber)}
+  .tab[data-key="lc"][aria-selected="true"]::after{background:var(--green)}
+  .tab[data-key="hj"][aria-selected="true"]::after{background:var(--violet)}
+
+  .ic{flex:none;width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+      font-size:13px;font-weight:700;letter-spacing:-.02em}
+  .ic.fr{background:var(--blue-l);color:var(--blue)}
+  .ic.gc{background:var(--amber-l);color:var(--amber)}
+  .ic.lc{background:var(--green-l,#EAF3DE);color:var(--green)}
+  .ic.hj{background:var(--violet-l);color:var(--violet)}
+  .ic.eu{background:var(--teal-l,#E1F5EE);color:var(--teal,#0F6E56)}
+  .tx{min-width:0;display:flex;flex-direction:column;gap:2px}
+  .tx b{font-size:14px;font-weight:650;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tx em{font-style:normal;font-size:11.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tab[aria-selected="true"] .tx em{color:var(--ink2)}
+
+  /* ---------- 内容区 ---------- */
+  main{position:relative;background:var(--card);border-top:1px solid #D6D9DD;
+       height:calc(100vh - var(--plat-top,0px) - var(--tabs-h,64px));min-height:520px}
+  iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:var(--card)}
+  iframe.on{display:block}
+  .tip{padding:7px 20px;background:#FFF9EC;border-bottom:1px solid #F3E4C4;color:#7A5B12;
+       font-size:12px;display:none}
+  .tip.on{display:block}
+  .tip a{color:#8A5B00;font-weight:600}
+
+  @media (max-width:900px){
+    .tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .eu-charts{grid-template-columns:1fr}
+    .eu-charts.trio{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .eu-charts.duo{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .eu-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media (max-width:640px){
+    header{padding:11px 13px 12px}
+    .hd{gap:10px}
+    h1{font-size:17px}
+    .kicker{display:none}
+    .sub{font-size:11.5px;margin-top:3px}
+    .sub .sep{margin:0 4px}
+    .open{padding:6px 9px;font-size:12px}
+    .eu{padding:13px}
+    .eu-chart{height:230px}
+    .eu-kpi .value{font-size:19px}
+    .tabsbar{padding:8px 13px 0}
+    .tabs{gap:8px}
+    .tab{padding:9px 10px 10px;gap:8px}
+    .ic{width:28px;height:28px;font-size:11.5px;border-radius:8px}
+    .tx b{font-size:12.5px}
+    .tx em{display:none}
+    .tip{padding:6px 13px;font-size:11.5px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="hd">
+    <div class="brand">
+      <div class="kicker">HONGKONG HENGNING</div>
+      <h1>海外仓履约总览</h1>
+      <div class="sub">
+        欧洲：法国 FR04+FR08<span class="sep">·</span>英国 BHX-2<span class="sep">·</span>德国 DUS-11/16<span class="sep">·</span>法国 FRVI 巴黎7
+        <span class="sep">｜</span>北美：加拿大 CATO<span class="sep">·</span>CAVR03<span class="sep">｜</span>美国：恒健 ERP 自营 7 仓
+        <span class="sep">｜</span>五套看板每日自动刷新，本页跟随更新
+      </div>
+    </div>
+    <a class="open" id="openFull" href="#" target="_blank" rel="noopener">整页打开 ↗</a>
+  </div>
+</header>
+
+<div class="tabsbar">
+  <nav class="tabs" role="tablist" aria-label="选择看板">
+    <button class="tab" role="tab" data-key="fr04" aria-selected="true">
+      <span class="ic fr" aria-hidden="true">FR</span>
+      <span class="tx"><b>派速捷 · 法国 FR04+FR08</b><em>出库时效 · 在库 · 库龄 · 成本</em></span>
+    </button>
+    <button class="tab" role="tab" data-key="gc" aria-selected="false">
+      <span class="ic gc" aria-hidden="true">GC</span>
+      <span class="tx"><b>谷仓 · 英国 / 德国 / 法国</b><em>三仓合计，仓内可切单仓</em></span>
+    </button>
+    <button class="tab" role="tab" data-key="lc" aria-selected="false">
+      <span class="ic lc" aria-hidden="true">LC</span>
+      <span class="tx"><b>乐歌 · 加拿大 CATO / CAVR03</b><em>2C 出库 · 时效 · 库存 · 物流费</em></span>
+    </button>
+    <button class="tab" role="tab" data-key="hj" aria-selected="false">
+      <span class="ic hj" aria-hidden="true">HJ</span>
+      <span class="tx"><b>恒健 ERP · 美国仓</b><em>7 仓合计 · 订单 · 时效 · 在库</em></span>
+    </button>
+  </nav>
+</div>
+
+<div class="tip" id="tip">
+  页面空白或提示 “workspace not ready” 时，说明该看板的线上实例正在唤醒，稍等几秒点
+  <a href="#" id="retry">重试</a>，或直接「整页打开」。
+</div>
+
+<main>
+  <!-- 两个 iframe 都**不写静态 src**：地址只在下面 URLS 里维护一处，由 JS 赋值。
+       写两处一旦不同步，就会出现「页签打开是拦截页」这种很难查的问题。 -->
+  <iframe id="fr04" title="派速捷 法国 FR04+FR08 履约看板" loading="eager"></iframe>
+  <iframe id="gc" title="谷仓 英/德/法 履约看板" loading="lazy"></iframe>
+  <iframe id="lc" title="乐歌 加拿大 履约看板" loading="lazy"></iframe>
+  <iframe id="hj" title="恒健 ERP 美国仓 履约看板" loading="lazy"></iframe>
+</main>
+
+<!-- ============ 欧洲自提 / 一件代发（挂在「派速捷」页签下方；切到其它页签不出现） ============ -->
+<section class="eu on" id="euMod">
+  <div class="eu-head">
+    <div style="min-width:0;flex:1">
+      <h2>欧洲自提 / 一件代发</h2>
+      <div class="eu-sub" id="euTopSub"></div>
+    </div>
+    <div class="eu-head-r">
+      <a class="eu-fold" id="euFold" href="#" aria-expanded="true" title="收起来页面更短，展开可看欧洲自提明细">收起</a>
+      <a class="eu-more" href="eu.html" target="_blank" rel="noopener">查看完整明细 ↗</a>
+    </div>
+  </div>
+
+  <!-- 模块一：整个欧洲 4 组 -->
+  <div class="eu-mod">
+    <div class="eu-mod-h">
+      <div class="eu-mod-t">一、整个欧洲（4 组）<span class="eu-mod-s" id="euASub"></span></div>
+      <div class="eu-mod-c">
+        <label class="pick ctry"><span>收货国家</span><select id="euACtry" aria-label="整个欧洲：收货国家"></select></label>
+        <label class="pick"><span>统计区间</span><select id="euAPeriod" aria-label="整个欧洲：统计区间"></select></label>
+      </div>
+    </div>
+    <div class="eu-kpis" id="euAKpis"></div>
+    <div class="eu-charts trio">
+      <div class="eu-card"><h3 class="pie-h" id="euACapA"></h3><div class="eu-chart pie" id="chEuAPieA"></div></div>
+      <div class="eu-card"><h3 class="pie-h" id="euACapB"></h3><div class="eu-chart pie" id="chEuAPieB"></div></div>
+      <div class="eu-card">
+        <h3>自提率逐月</h3>
+        <div class="hint" id="euATrendHint"></div>
+        <div class="eu-chart" id="chEuATrend"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 模块二：法国全部仓库（派速捷 FR04+FR08 + FRVI） -->
+  <div class="eu-mod">
+    <div class="eu-mod-h">
+      <div class="eu-mod-t">二、法国全部仓库（派速捷 FR04+FR08 + FRVI）<span class="eu-mod-s" id="euBSub"></span></div>
+      <div class="eu-mod-c">
+        <label class="pick ctry"><span>收货国家</span><select id="euBCtry" aria-label="法国全部仓库：收货国家"></select></label>
+        <label class="pick"><span>统计区间</span><select id="euBPeriod" aria-label="法国全部仓库：统计区间"></select></label>
+      </div>
+    </div>
+    <div class="eu-kpis" id="euBKpis"></div>
+    <div class="eu-charts trio">
+      <div class="eu-card"><h3 class="pie-h" id="euBCapA"></h3><div class="eu-chart pie" id="chEuBPieA"></div></div>
+      <div class="eu-card"><h3 class="pie-h" id="euBCapB"></h3><div class="eu-chart pie" id="chEuBPieB"></div></div>
+      <div class="eu-card">
+        <h3>自提率逐月（FR04+FR08 / FRVI）</h3>
+        <div class="hint" id="euBTrendHint"></div>
+        <div class="eu-chart" id="chEuBTrend"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 模块三：自提单收货国家 -->
+  <div class="eu-mod">
+    <div class="eu-mod-h">
+      <div class="eu-mod-t">三、自提单收货国家<span class="eu-mod-s">只数自提单；国家 = 收货国，选中单国就看该国逐月</span></div>
+    </div>
+    <div class="eu-charts duo">
+      <div class="eu-card">
+        <h3>整个欧洲（4 组）自提单收货国</h3>
+        <div class="hint" id="euC1Hint"></div>
+        <div class="toolbar sm">
+          <label class="pick ctry"><span>收货国家</span><select id="euC1Ctry" aria-label="欧洲自提单收货国：聚焦国家"></select></label>
+          <label class="pick"><span>统计区间</span><select id="euC1Period" aria-label="欧洲自提单收货国：统计区间"></select></label>
+        </div>
+        <div class="eu-chart" id="chEuC1"></div>
+      </div>
+      <div class="eu-card">
+        <h3>法国全部仓库（派速捷 FR04+FR08 + FRVI）自提单收货国</h3>
+        <div class="hint" id="euC2Hint"></div>
+        <div class="toolbar sm">
+          <label class="pick ctry"><span>收货国家</span><select id="euC2Ctry" aria-label="法国自提单收货国：聚焦国家"></select></label>
+          <label class="pick"><span>统计区间</span><select id="euC2Period" aria-label="法国自提单收货国：统计区间"></select></label>
+        </div>
+        <div class="eu-chart" id="chEuC2"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+/* 平台注入的 64px 云盘顶栏会把 <html> 的 padding-top 顶开，
+   页签吸顶位置与子看板高度都要跟着它算，否则会有一截被顶栏盖住。 */
+(function(){
+  function syncPlatTop(){
+    var pt = 0;
+    try { pt = parseFloat(getComputedStyle(document.documentElement).paddingTop) || 0; } catch(e){ pt = 0; }
+    document.documentElement.style.setProperty('--plat-top', pt + 'px');
+  }
+  syncPlatTop();
+  window.addEventListener('resize', syncPlatTop);
+  window.addEventListener('load', syncPlatTop);
+  setTimeout(syncPlatTop, 400);
+  setTimeout(syncPlatTop, 1500);
+})();
+
+/* ============ 欧洲自提模块渲染（数据由 build_all_dashboard.py 内嵌） ============
+   三个模块各自一组控件：收货国家（收货国口径）+ 统计区间（月份）。互不干扰：
+   模块一选 GB 只改模块一的圆盘 / KPI / 折线；模块二、三不受影响。 */
+const EU = {"meta":{"title":"欧洲自提 / 一件代发","generatedAt":"2026-12-31 10:21","snapDate":"2026-12-31","fr04":{"from":"2026-01-06","to":"2026-12-31","nearStart":"2026-12-02","nearEnd":"2026-12-31"},"gc":{"from":"2026-01-01","to":"2026-12-30","nearStart":"2026-12-01","nearEnd":"2026-12-30"},"selfFromFR04":"2026-07","frviFrom":"2026-10","months":["2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11","2026-12"],"partialMonth":"2026-12","basis":"按发货仓聚合（非收货国）；自提 = 卖家用自己物流账号发货，一件代发 = 非自提"},"europe":{"label":"整个欧洲（4 组）","note":"派速捷法国 FR04+FR08 + 谷仓英国 UK / 德国 DE / 法国 FRVI","whs":["FR04","UK","DE","FRVI"],"all":{"self":169405,"non":138307,"total":307712,"rate":55.05},"near":{"self":18298,"non":15924,"total":34222,"rate":53.47},"deltaPP":-1.58,"byMonth":[{"month":"2026-01","self":7466,"non":3903,"total":11369,"rate":65.67,"understated":true,"notLive":["FR04"],"partial":false},{"month":"2026-02","self":7048,"non":6566,"total":13614,"rate":51.77,"understated":true,"notLive":["FR04"],"partial":false},{"month":"2026-03","self":8306,"non":6992,"total":15298,"rate":54.29,"understated":true,"notLive":["FR04"],"partial":false},{"month":"2026-04","self":8639,"non":8041,"total":16680,"rate":51.79,"understated":true,"notLive":["FR04"],"partial":false},{"month":"2026-05","self":9387,"non":9050,"total":18437,"rate":50.91,"understated":true,"notLive":["FR04"],"partial":false},{"month":"2026-06","self":11788,"non":11069,"total":22857,"rate":51.57,"understated":true,"notLive":["FR04"],"partial":false},{"month":"2026-07","self":14926,"non":12817,"total":27743,"rate":53.8,"understated":false,"notLive":[],"partial":false},{"month":"2026-08","self":16268,"non":11025,"total":27293,"rate":59.61,"understated":false,"notLive":[],"partial":false},{"month":"2026-09","self":17278,"non":12863,"total":30141,"rate":57.32,"understated":false,"notLive":[],"partial":false},{"month":"2026-10","self":20673,"non":13771,"total":34444,"rate":60.02,"understated":false,"notLive":[],"partial":false},{"month":"2026-11","self":28995,"non":25815,"total":54810,"rate":52.9,"understated":false,"notLive":[],"partial":false},{"month":"2026-12","self":18631,"non":16395,"total":35026,"rate":53.19,"understated":false,"notLive":[],"partial":true}]},"france":{"label":"法国全部仓库（派速捷 FR04+FR08 + FRVI）","note":"派速捷法国 EVL+FR08 仓（FR04+FR08） + 谷仓法国仓 FRVI（巴黎7）","whs":["FR04","FRVI"],"all":{"self":26541,"non":78507,"total":105048,"rate":25.27},"near":{"self":4555,"non":6647,"total":11202,"rate":40.66},"deltaPP":15.39,"byMonth":[{"month":"2026-01","self":0,"non":543,"total":543,"rate":null,"understated":true,"notLive":["FR04"],"partial":false},{"month":"2026-02","self":0,"non":2365,"total":2365,"rate":null,"understated":true,"notLive":["FR04"],"partial":false},{"month":"2026-03","self":0,"non":3181,"total":3181,"rate":null,"understated":true,"notLive":["FR04"],"partial":false},{"month":"2026-04","self":0,"non":5620,"total":5620,"rate":null,"understated":true,"notLive":["FR04"],"partial":false},{"month":"2026-05","self":0,"non":6393,"total":6393,"rate":null,"understated":true,"notLive":["FR04"],"partial":false},{"month":"2026-06","self":0,"non":8117,"total":8117,"rate":null,"understated":true,"notLive":["FR04"],"partial":false},{"month":"2026-07","self":2666,"non":8902,"total":11568,"rate":23.05,"understated":false,"notLive":[],"partial":false},{"month":"2026-08","self":3794,"non":6665,"total":10459,"rate":36.27,"understated":false,"notLive":[],"partial":false},{"month":"2026-09","self":5126,"non":8309,"total":13435,"rate":38.15,"understated":false,"notLive":[],"partial":false},{"month":"2026-10","self":5215,"non":7668,"total":12883,"rate":40.48,"understated":false,"notLive":[],"partial":false},{"month":"2026-11","self":4852,"non":13626,"total":18478,"rate":26.26,"understated":false,"notLive":[],"partial":false},{"month":"2026-12","self":4888,"non":7118,"total":12006,"rate":40.71,"understated":false,"notLive":[],"partial":true}]},"byWh":{"FR04":{"key":"FR04","label":"法国 EVL+FR08 仓（FR04+FR08）","provider":"派速捷","country":"FR","def":"渠道 / 产品编码含 SELF，或物流产品名含「自提」","selfFrom":"2026-07","activeFrom":"2026-01","all":{"self":25329,"non":75300,"total":100629,"rate":25.17},"near":{"self":4363,"non":6194,"total":10557,"rate":41.33},"deltaPP":16.16,"byMonth":{"2026-01":{"self":0,"non":543,"total":543,"rate":0.0},"2026-02":{"self":0,"non":2365,"total":2365,"rate":0.0},"2026-03":{"self":0,"non":3181,"total":3181,"rate":0.0},"2026-04":{"self":0,"non":5620,"total":5620,"rate":0.0},"2026-05":{"self":0,"non":6393,"total":6393,"rate":0.0},"2026-06":{"self":0,"non":8117,"total":8117,"rate":0.0},"2026-07":{"self":2666,"non":8902,"total":11568,"rate":23.05},"2026-08":{"self":3794,"non":6665,"total":10459,"rate":36.27},"2026-09":{"self":5126,"non":8309,"total":13435,"rate":38.15},"2026-10":{"self":4557,"non":7167,"total":11724,"rate":38.87},"2026-11":{"self":4490,"non":11373,"total":15863,"rate":28.3},"2026-12":{"self":4696,"non":6665,"total":11361,"rate":41.33}}},"UK":{"key":"UK","label":"英国仓 UK","provider":"谷仓","country":"GB","def":"费用明细不收「运输费」（收自提附加费）","selfFrom":"2026-01","activeFrom":"2026-01","all":{"self":95924,"non":9239,"total":105163,"rate":91.21},"near":{"self":9295,"non":2360,"total":11655,"rate":79.75},"deltaPP":-11.46,"byMonth":{"2026-01":{"self":4476,"non":181,"total":4657,"rate":96.11},"2026-02":{"self":3614,"non":578,"total":4192,"rate":86.21},"2026-03":{"self":5010,"non":140,"total":5150,"rate":97.28},"2026-04":{"self":5624,"non":246,"total":5870,"rate":95.81},"2026-05":{"self":6569,"non":239,"total":6808,"rate":96.49},"2026-06":{"self":7743,"non":422,"total":8165,"rate":94.83},"2026-07":{"self":8450,"non":540,"total":8990,"rate":93.99},"2026-08":{"self":8489,"non":818,"total":9307,"rate":91.21},"2026-09":{"self":9050,"non":565,"total":9615,"rate":94.12},"2026-10":{"self":11148,"non":1030,"total":12178,"rate":91.54},"2026-11":{"self":16456,"non":2120,"total":18576,"rate":88.59},"2026-12":{"self":9295,"non":2360,"total":11655,"rate":79.75}}},"DE":{"key":"DE","label":"德国仓 DE","provider":"谷仓","country":"DE","def":"费用明细不收「运输费」（收自提附加费）","selfFrom":"2026-01","activeFrom":"2026-01","all":{"self":46940,"non":50561,"total":97501,"rate":48.14},"near":{"self":4448,"non":6917,"total":11365,"rate":39.14},"deltaPP":-9.0,"byMonth":{"2026-01":{"self":2990,"non":3179,"total":6169,"rate":48.47},"2026-02":{"self":3434,"non":3623,"total":7057,"rate":48.66},"2026-03":{"self":3296,"non":3671,"total":6967,"rate":47.31},"2026-04":{"self":3015,"non":2175,"total":5190,"rate":58.09},"2026-05":{"self":2818,"non":2418,"total":5236,"rate":53.82},"2026-06":{"self":4045,"non":2530,"total":6575,"rate":61.52},"2026-07":{"self":3810,"non":3375,"total":7185,"rate":53.03},"2026-08":{"self":3985,"non":3542,"total":7527,"rate":52.94},"2026-09":{"self":3102,"non":3989,"total":7091,"rate":43.75},"2026-10":{"self":4310,"non":5073,"total":9383,"rate":45.93},"2026-11":{"self":7687,"non":10069,"total":17756,"rate":43.29},"2026-12":{"self":4448,"non":6917,"total":11365,"rate":39.14}}},"FRVI":{"key":"FRVI","label":"法国仓 FRVI（巴黎7）","provider":"谷仓","country":"FR","def":"费用明细不收「运输费」（收自提附加费）","selfFrom":"2026-10","activeFrom":"2026-10","all":{"self":1212,"non":3207,"total":4419,"rate":27.43},"near":{"self":192,"non":453,"total":645,"rate":29.77},"deltaPP":2.34,"byMonth":{"2026-10":{"self":658,"non":501,"total":1159,"rate":56.77},"2026-11":{"self":362,"non":2253,"total":2615,"rate":13.84},"2026-12":{"self":192,"non":453,"total":645,"rate":29.77}}}},"whTrend":{"FR04":[null,null,null,null,null,null,23.05,36.27,38.15,38.87,28.3,41.33],"UK":[96.11,86.21,97.28,95.81,96.49,94.83,93.99,91.21,94.12,91.54,88.59,79.75],"DE":[48.47,48.66,47.31,58.09,53.82,61.52,53.03,52.94,43.75,45.93,43.29,39.14],"FRVI":[null,null,null,null,null,null,null,null,null,56.77,13.84,29.77]},"whOrder":["FR04","UK","DE","FRVI"],"selfByCountry":{"europe":{"label":"整个欧洲（4 组）","whs":["FR04","UK","DE","FRVI"],"all":{"total":169405,"countries":[{"code":"GB","name":"英国","self":94564,"share":55.82},{"code":"DE","name":"德国","self":38750,"share":22.87},{"code":"FR","name":"法国","self":26629,"share":15.72},{"code":"AT","name":"奥地利","self":5550,"share":3.28},{"code":"IE","name":"爱尔兰","self":1389,"share":0.82},{"code":"LU","name":"卢森堡","self":891,"share":0.53},{"code":"DK","name":"丹麦","self":388,"share":0.23},{"code":"BE","name":"比利时","self":221,"share":0.13},{"code":"HR","name":"克罗地亚","self":211,"share":0.12},{"code":"LV","name":"拉脱维亚","self":116,"share":0.07},{"code":"CZ","name":"捷克","self":84,"share":0.05},{"code":"FI","name":"芬兰","self":77,"share":0.05},{"code":"LT","name":"立陶宛","self":72,"share":0.04},{"code":"BG","name":"保加利亚","self":72,"share":0.04},{"code":"GR","name":"希腊","self":63,"share":0.04},{"code":"RO","name":"罗马尼亚","self":56,"share":0.03},{"code":"NL","name":"荷兰","self":55,"share":0.03},{"code":"PL","name":"波兰","self":50,"share":0.03},{"code":"EE","name":"爱沙尼亚","self":46,"share":0.03},{"code":"HU","name":"匈牙利","self":40,"share":0.02},{"code":"IT","name":"意大利","self":36,"share":0.02},{"code":"PT","name":"葡萄牙","self":26,"share":0.02},{"code":"ES","name":"西班牙","self":8,"share":0.0},{"code":"SE","name":"瑞典","self":7,"share":0.0},{"code":"SK","name":"斯洛伐克","self":3,"share":0.0},{"code":"CH","name":"瑞士","self":1,"share":0.0}]},"byMonth":{"2026-01":{"total":7466,"countries":[{"code":"GB","name":"英国","self":4430,"share":59.34},{"code":"DE","name":"德国","self":2165,"share":29.0},{"code":"AT","name":"奥地利","self":524,"share":7.02},{"code":"LU","name":"卢森堡","self":101,"share":1.35},{"code":"FR","name":"法国","self":57,"share":0.76},{"code":"IE","name":"爱尔兰","self":46,"share":0.62},{"code":"DK","name":"丹麦","self":27,"share":0.36},{"code":"BE","name":"比利时","self":21,"share":0.28},{"code":"HR","name":"克罗地亚","self":20,"share":0.27},{"code":"LT","name":"立陶宛","self":15,"share":0.2},{"code":"CZ","name":"捷克","self":10,"share":0.13},{"code":"FI","name":"芬兰","self":9,"share":0.12},{"code":"BG","name":"保加利亚","self":9,"share":0.12},{"code":"NL","name":"荷兰","self":7,"share":0.09},{"code":"LV","name":"拉脱维亚","self":7,"share":0.09},{"code":"HU","name":"匈牙利","self":6,"share":0.08},{"code":"EE","name":"爱沙尼亚","self":4,"share":0.05},{"code":"PL","name":"波兰","self":3,"share":0.04},{"code":"RO","name":"罗马尼亚","self":3,"share":0.04},{"code":"IT","name":"意大利","self":1,"share":0.01},{"code":"GR","name":"希腊","self":1,"share":0.01}]},"2026-02":{"total":7048,"countries":[{"code":"GB","name":"英国","self":3606,"share":51.16},{"code":"DE","name":"德国","self":3086,"share":43.79},{"code":"AT","name":"奥地利","self":238,"share":3.38},{"code":"LU","name":"卢森堡","self":41,"share":0.58},{"code":"IE","name":"爱尔兰","self":37,"share":0.52},{"code":"DK","name":"丹麦","self":8,"share":0.11},{"code":"LV","name":"拉脱维亚","self":6,"share":0.09},{"code":"HR","name":"克罗地亚","self":5,"share":0.07},{"code":"BE","name":"比利时","self":3,"share":0.04},{"code":"NL","name":"荷兰","self":2,"share":0.03},{"code":"HU","name":"匈牙利","self":2,"share":0.03},{"code":"RO","name":"罗马尼亚","self":2,"share":0.03},{"code":"CZ","name":"捷克","self":2,"share":0.03},{"code":"LT","name":"立陶宛","self":2,"share":0.03},{"code":"FI","name":"芬兰","self":2,"share":0.03},{"code":"BG","name":"保加利亚","self":2,"share":0.03},{"code":"ES","name":"西班牙","self":1,"share":0.01},{"code":"IT","name":"意大利","self":1,"share":0.01},{"code":"GR","name":"希腊","self":1,"share":0.01},{"code":"EE","name":"爱沙尼亚","self":1,"share":0.01}]},"2026-03":{"total":8306,"countries":[{"code":"GB","name":"英国","self":4961,"share":59.73},{"code":"DE","name":"德国","self":2846,"share":34.26},{"code":"AT","name":"奥地利","self":306,"share":3.68},{"code":"LU","name":"卢森堡","self":68,"share":0.82},{"code":"IE","name":"爱尔兰","self":49,"share":0.59},{"code":"DK","name":"丹麦","self":16,"share":0.19},{"code":"BE","name":"比利时","self":10,"share":0.12},{"code":"HR","name":"克罗地亚","self":7,"share":0.08},{"code":"RO","name":"罗马尼亚","self":7,"share":0.08},{"code":"LV","name":"拉脱维亚","self":7,"share":0.08},{"code":"GR","name":"希腊","self":5,"share":0.06},{"code":"PL","name":"波兰","self":4,"share":0.05},{"code":"FI","name":"芬兰","self":4,"share":0.05},{"code":"CZ","name":"捷克","self":3,"share":0.04},{"code":"LT","name":"立陶宛","self":3,"share":0.04},{"code":"EE","name":"爱沙尼亚","self":3,"share":0.04},{"code":"NL","name":"荷兰","self":2,"share":0.02},{"code":"BG","name":"保加利亚","self":2,"share":0.02},{"code":"IT","name":"意大利","self":1,"share":0.01},{"code":"PT","name":"葡萄牙","self":1,"share":0.01},{"code":"HU","name":"匈牙利","self":1,"share":0.01}]},"2026-04":{"total":8639,"countries":[{"code":"GB","name":"英国","self":5549,"share":64.23},{"code":"DE","name":"德国","self":2566,"share":29.7},{"code":"AT","name":"奥地利","self":294,"share":3.4},{"code":"IE","name":"爱尔兰","self":75,"share":0.87},{"code":"LU","name":"卢森堡","self":57,"share":0.66},{"code":"DK","name":"丹麦","self":18,"share":0.21},{"code":"HR","name":"克罗地亚","self":17,"share":0.2},{"code":"LV","name":"拉脱维亚","self":14,"share":0.16},{"code":"CZ","name":"捷克","self":10,"share":0.12},{"code":"BE","name":"比利时","self":7,"share":0.08},{"code":"FI","name":"芬兰","self":6,"share":0.07},{"code":"NL","name":"荷兰","self":5,"share":0.06},{"code":"PT","name":"葡萄牙","self":5,"share":0.06},{"code":"IT","name":"意大利","self":4,"share":0.05},{"code":"BG","name":"保加利亚","self":4,"share":0.05},{"code":"LT","name":"立陶宛","self":3,"share":0.03},{"code":"HU","name":"匈牙利","self":2,"share":0.02},{"code":"PL","name":"波兰","self":1,"share":0.01},{"code":"GR","name":"希腊","self":1,"share":0.01},{"code":"EE","name":"爱沙尼亚","self":1,"share":0.01}]},"2026-05":{"total":9387,"countries":[{"code":"GB","name":"英国","self":6495,"share":69.19},{"code":"DE","name":"德国","self":2267,"share":24.15},{"code":"AT","name":"奥地利","self":337,"share":3.59},{"code":"LU","name":"卢森堡","self":75,"share":0.8},{"code":"IE","name":"爱尔兰","self":74,"share":0.79},{"code":"DK","name":"丹麦","self":44,"share":0.47},{"code":"HR","name":"克罗地亚","self":17,"share":0.18},{"code":"LV","name":"拉脱维亚","self":16,"share":0.17},{"code":"BE","name":"比利时","self":13,"share":0.14},{"code":"CZ","name":"捷克","self":11,"share":0.12},{"code":"FI","name":"芬兰","self":10,"share":0.11},{"code":"FR","name":"法国","self":4,"share":0.04},{"code":"HU","name":"匈牙利","self":4,"share":0.04},{"code":"LT","name":"立陶宛","self":4,"share":0.04},{"code":"ES","name":"西班牙","self":3,"share":0.03},{"code":"BG","name":"保加利亚","self":3,"share":0.03},{"code":"NL","name":"荷兰","self":2,"share":0.02},{"code":"PL","name":"波兰","self":2,"share":0.02},{"code":"RO","name":"罗马尼亚","self":2,"share":0.02},{"code":"GR","name":"希腊","self":2,"share":0.02},{"code":"EE","name":"爱沙尼亚","self":2,"share":0.02}]},"2026-06":{"total":11788,"countries":[{"code":"GB","name":"英国","self":7675,"share":65.11},{"code":"DE","name":"德国","self":3417,"share":28.99},{"code":"AT","name":"奥地利","self":473,"share":4.01},{"code":"IE","name":"爱尔兰","self":68,"share":0.58},{"code":"LU","name":"卢森堡","self":63,"share":0.53},{"code":"BE","name":"比利时","self":21,"share":0.18},{"code":"DK","name":"丹麦","self":12,"share":0.1},{"code":"HR","name":"克罗地亚","self":10,"share":0.08},{"code":"PL","name":"波兰","self":8,"share":0.07},{"code":"LV","name":"拉脱维亚","self":6,"share":0.05},{"code":"GR","name":"希腊","self":6,"share":0.05},{"code":"IT","name":"意大利","self":5,"share":0.04},{"code":"BG","name":"保加利亚","self":5,"share":0.04},{"code":"EE","name":"爱沙尼亚","self":5,"share":0.04},{"code":"PT","name":"葡萄牙","self":3,"share":0.03},{"code":"RO","name":"罗马尼亚","self":3,"share":0.03},{"code":"FR","name":"法国","self":2,"share":0.02},{"code":"HU","name":"匈牙利","self":2,"share":0.02},{"code":"FI","name":"芬兰","self":2,"share":0.02},{"code":"NL","name":"荷兰","self":1,"share":0.01},{"code":"LT","name":"立陶宛","self":1,"share":0.01}]},"2026-07":{"total":14926,"countries":[{"code":"GB","name":"英国","self":8280,"share":55.47},{"code":"DE","name":"德国","self":3180,"share":21.31},{"code":"FR","name":"法国","self":2669,"share":17.88},{"code":"AT","name":"奥地利","self":434,"share":2.91},{"code":"IE","name":"爱尔兰","self":170,"share":1.14},{"code":"LU","name":"卢森堡","self":65,"share":0.44},{"code":"DK","name":"丹麦","self":33,"share":0.22},{"code":"BE","name":"比利时","self":16,"share":0.11},{"code":"HR","name":"克罗地亚","self":14,"share":0.09},{"code":"PL","name":"波兰","self":10,"share":0.07},{"code":"LV","name":"拉脱维亚","self":10,"share":0.07},{"code":"CZ","name":"捷克","self":9,"share":0.06},{"code":"RO","name":"罗马尼亚","self":7,"share":0.05},{"code":"PT","name":"葡萄牙","self":5,"share":0.03},{"code":"GR","name":"希腊","self":5,"share":0.03},{"code":"HU","name":"匈牙利","self":4,"share":0.03},{"code":"IT","name":"意大利","self":3,"share":0.02},{"code":"LT","name":"立陶宛","self":3,"share":0.02},{"code":"FI","name":"芬兰","self":3,"share":0.02},{"code":"BG","name":"保加利亚","self":3,"share":0.02},{"code":"EE","name":"爱沙尼亚","self":3,"share":0.02}]},"2026-08":{"total":16268,"countries":[{"code":"GB","name":"英国","self":8425,"share":51.79},{"code":"FR","name":"法国","self":3799,"share":23.35},{"code":"DE","name":"德国","self":3321,"share":20.41},{"code":"AT","name":"奥地利","self":442,"share":2.72},{"code":"LU","name":"卢森堡","self":77,"share":0.47},{"code":"IE","name":"爱尔兰","self":64,"share":0.39},{"code":"DK","name":"丹麦","self":40,"share":0.25},{"code":"LT","name":"立陶宛","self":10,"share":0.06},{"code":"FI","name":"芬兰","self":10,"share":0.06},{"code":"PL","name":"波兰","self":9,"share":0.06},{"code":"GR","name":"希腊","self":9,"share":0.06},{"code":"BG","name":"保加利亚","self":8,"share":0.05},{"code":"BE","name":"比利时","self":7,"share":0.04},{"code":"IT","name":"意大利","self":7,"share":0.04},{"code":"HR","name":"克罗地亚","self":6,"share":0.04},{"code":"SE","name":"瑞典","self":6,"share":0.04},{"code":"RO","name":"罗马尼亚","self":6,"share":0.04},{"code":"NL","name":"荷兰","self":5,"share":0.03},{"code":"PT","name":"葡萄牙","self":4,"share":0.02},{"code":"LV","name":"拉脱维亚","self":4,"share":0.02},{"code":"CZ","name":"捷克","self":3,"share":0.02},{"code":"EE","name":"爱沙尼亚","self":3,"share":0.02},{"code":"HU","name":"匈牙利","self":2,"share":0.01},{"code":"SK","name":"斯洛伐克","self":1,"share":0.01}]},"2026-09":{"total":17278,"countries":[{"code":"GB","name":"英国","self":8891,"share":51.46},{"code":"FR","name":"法国","self":5126,"share":29.67},{"code":"DE","name":"德国","self":2507,"share":14.51},{"code":"AT","name":"奥地利","self":393,"share":2.27},{"code":"IE","name":"爱尔兰","self":159,"share":0.92},{"code":"LU","name":"卢森堡","self":67,"share":0.39},{"code":"DK","name":"丹麦","self":32,"share":0.19},{"code":"BE","name":"比利时","self":23,"share":0.13},{"code":"HR","name":"克罗地亚","self":16,"share":0.09},{"code":"LT","name":"立陶宛","self":10,"share":0.06},{"code":"FI","name":"芬兰","self":9,"share":0.05},{"code":"LV","name":"拉脱维亚","self":8,"share":0.05},{"code":"GR","name":"希腊","self":8,"share":0.05},{"code":"NL","name":"荷兰","self":6,"share":0.03},{"code":"CZ","name":"捷克","self":5,"share":0.03},{"code":"BG","name":"保加利亚","self":5,"share":0.03},{"code":"IT","name":"意大利","self":4,"share":0.02},{"code":"PL","name":"波兰","self":3,"share":0.02},{"code":"HU","name":"匈牙利","self":3,"share":0.02},{"code":"RO","name":"罗马尼亚","self":2,"share":0.01},{"code":"PT","name":"葡萄牙","self":1,"share":0.01}]},"2026-10":{"total":20673,"countries":[{"code":"GB","name":"英国","self":10969,"share":53.06},{"code":"FR","name":"法国","self":5218,"share":25.24},{"code":"DE","name":"德国","self":3474,"share":16.8},{"code":"AT","name":"奥地利","self":553,"share":2.67},{"code":"IE","name":"爱尔兰","self":179,"share":0.87},{"code":"LU","name":"卢森堡","self":94,"share":0.45},{"code":"DK","name":"丹麦","self":55,"share":0.27},{"code":"BE","name":"比利时","self":30,"share":0.15},{"code":"HR","name":"克罗地亚","self":26,"share":0.13},{"code":"BG","name":"保加利亚","self":13,"share":0.06},{"code":"CZ","name":"捷克","self":9,"share":0.04},{"code":"LV","name":"拉脱维亚","self":8,"share":0.04},{"code":"FI","name":"芬兰","self":7,"share":0.03},{"code":"NL","name":"荷兰","self":6,"share":0.03},{"code":"GR","name":"希腊","self":6,"share":0.03},{"code":"IT","name":"意大利","self":5,"share":0.02},{"code":"HU","name":"匈牙利","self":5,"share":0.02},{"code":"EE","name":"爱沙尼亚","self":5,"share":0.02},{"code":"PT","name":"葡萄牙","self":4,"share":0.02},{"code":"PL","name":"波兰","self":3,"share":0.01},{"code":"RO","name":"罗马尼亚","self":2,"share":0.01},{"code":"ES","name":"西班牙","self":1,"share":0.0},{"code":"SK","name":"斯洛伐克","self":1,"share":0.0}]},"2026-11":{"total":28995,"countries":[{"code":"GB","name":"英国","self":16148,"share":55.69},{"code":"DE","name":"德国","self":6186,"share":21.33},{"code":"FR","name":"法国","self":4864,"share":16.78},{"code":"AT","name":"奥地利","self":1043,"share":3.6},{"code":"IE","name":"爱尔兰","self":308,"share":1.06},{"code":"LU","name":"卢森堡","self":117,"share":0.4},{"code":"DK","name":"丹麦","self":75,"share":0.26},{"code":"BE","name":"比利时","self":52,"share":0.18},{"code":"HR","name":"克罗地亚","self":40,"share":0.14},{"code":"LV","name":"拉脱维亚","self":28,"share":0.1},{"code":"LT","name":"立陶宛","self":18,"share":0.06},{"code":"EE","name":"爱沙尼亚","self":17,"share":0.06},{"code":"RO","name":"罗马尼亚","self":16,"share":0.06},{"code":"BG","name":"保加利亚","self":15,"share":0.05},{"code":"GR","name":"希腊","self":14,"share":0.05},{"code":"FI","name":"芬兰","self":13,"share":0.04},{"code":"NL","name":"荷兰","self":10,"share":0.03},{"code":"CZ","name":"捷克","self":10,"share":0.03},{"code":"PL","name":"波兰","self":6,"share":0.02},{"code":"HU","name":"匈牙利","self":6,"share":0.02},{"code":"IT","name":"意大利","self":5,"share":0.02},{"code":"PT","name":"葡萄牙","self":3,"share":0.01},{"code":"SE","name":"瑞典","self":1,"share":0.0}]},"2026-12":{"total":18631,"countries":[{"code":"GB","name":"英国","self":9135,"share":49.03},{"code":"FR","name":"法国","self":4890,"share":26.25},{"code":"DE","name":"德国","self":3735,"share":20.05},{"code":"AT","name":"奥地利","self":513,"share":2.75},{"code":"IE","name":"爱尔兰","self":160,"share":0.86},{"code":"LU","name":"卢森堡","self":66,"share":0.35},{"code":"HR","name":"克罗地亚","self":33,"share":0.18},{"code":"DK","name":"丹麦","self":28,"share":0.15},{"code":"BE","name":"比利时","self":18,"share":0.1},{"code":"CZ","name":"捷克","self":12,"share":0.06},{"code":"NL","name":"荷兰","self":9,"share":0.05},{"code":"RO","name":"罗马尼亚","self":6,"share":0.03},{"code":"GR","name":"希腊","self":5,"share":0.03},{"code":"ES","name":"西班牙","self":3,"share":0.02},{"code":"HU","name":"匈牙利","self":3,"share":0.02},{"code":"LT","name":"立陶宛","self":3,"share":0.02},{"code":"BG","name":"保加利亚","self":3,"share":0.02},{"code":"FI","name":"芬兰","self":2,"share":0.01},{"code":"LV","name":"拉脱维亚","self":2,"share":0.01},{"code":"EE","name":"爱沙尼亚","self":2,"share":0.01},{"code":"PL","name":"波兰","self":1,"share":0.01},{"code":"CH","name":"瑞士","self":1,"share":0.01},{"code":"SK","name":"斯洛伐克","self":1,"share":0.01}]}},"near":null,"nearNote":"收货国口径按自然月统计（谷仓无逐日收货国数据），近 30 天窗口跨月，该视图不提供；选「近 30 天」时这里显示全区间。"},"france":{"label":"法国全部仓库（派速捷 FR04+FR08 + FRVI）","whs":["FR04","FRVI"],"all":{"total":26541,"countries":[{"code":"FR","name":"法国","self":26541,"share":100.0}]},"byMonth":{"2026-07":{"total":2666,"countries":[{"code":"FR","name":"法国","self":2666,"share":100.0}]},"2026-08":{"total":3794,"countries":[{"code":"FR","name":"法国","self":3794,"share":100.0}]},"2026-09":{"total":5126,"countries":[{"code":"FR","name":"法国","self":5126,"share":100.0}]},"2026-10":{"total":5215,"countries":[{"code":"FR","name":"法国","self":5215,"share":100.0}]},"2026-11":{"total":4852,"countries":[{"code":"FR","name":"法国","self":4852,"share":100.0}]},"2026-12":{"total":4888,"countries":[{"code":"FR","name":"法国","self":4888,"share":100.0}]}},"near":null,"nearNote":"收货国口径按自然月统计（谷仓无逐日收货国数据），近 30 天窗口跨月，该视图不提供；选「近 30 天」时这里显示全区间。"}},"countryFull":{"europe":{"label":"整个欧洲（4 组）","whs":["FR04","UK","DE","FRVI"],"totals":{"all":[169405,138307],"byMonth":[[7466,3903],[7048,6566],[8306,6992],[8639,8041],[9387,9050],[11788,11069],[14926,12817],[16268,11025],[17278,12863],[20673,13771],[28995,25815],[18631,16395]],"byWh":{"FR04":[25329,75300],"UK":[95924,9239],"DE":[46940,50561],"FRVI":[1212,3207]}},"countries":[{"code":"FR","name":"法国","all":[26629,85386],"byMonth":[[57,2400],[0,4728],[0,4387],[0,6029],[4,6431],[2,8187],[2669,9392],[3799,6866],[5126,8345],[5218,8267],[4864,13461],[4890,6893]],"byWh":{"FR04":[25329,71459],"DE":[88,12277],"FRVI":[1212,1650]},"byWhMonth":{"FR04":[[0,538],[0,2304],[0,3094],[0,5506],[0,6009],[0,7885],[2666,8592],[3794,6287],[5126,7695],[4557,6550],[4490,10969],[4696,6030]],"DE":[[57,1862],[0,2424],[0,1293],[0,523],[4,422],[2,302],[3,800],[5,579],[0,650],[3,1223],[12,1532],[2,667]],"FRVI":[null,null,null,null,null,null,null,null,null,[658,494],[362,960],[192,196]]}},{"code":"GB","name":"英国","all":[94564,9239],"byMonth":[[4430,181],[3606,578],[4961,140],[5549,246],[6495,239],[7675,422],[8280,540],[8425,818],[8891,565],[10969,1030],[16148,2120],[9135,2360]],"byWh":{"UK":[94535,9239],"DE":[29,0]},"byWhMonth":{"UK":[[4430,181],[3577,578],[4961,140],[5549,246],[6495,239],[7675,422],[8280,540],[8425,818],[8891,565],[10969,1030],[16148,2120],[9135,2360]],"DE":[[0,0],[29,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0]]}},{"code":"DE","name":"德国","all":[38750,15861],"byMonth":[[2165,685],[3086,380],[2846,938],[2566,682],[2267,741],[3417,743],[3180,569],[3321,703],[2507,1085],[3474,1213],[6186,4383],[3735,3739]],"byWh":{"FR04":[0,625],"DE":[38750,15194],"FRVI":[0,42]},"byWhMonth":{"FR04":[[0,4],[0,4],null,[0,3],[0,41],[0,13],[0,8],[0,17],[0,64],[0,48],[0,106],[0,317]],"DE":[[2165,681],[3086,376],[2846,938],[2566,679],[2267,700],[3417,730],[3180,561],[3321,686],[2507,1021],[3474,1162],[6186,4239],[3735,3421]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,3],[0,38],[0,1]]}},{"code":"AT","name":"奥地利","all":[5550,813],"byMonth":[[524,21],[238,39],[306,101],[294,63],[337,74],[473,41],[434,51],[442,52],[393,75],[553,89],[1043,134],[513,73]],"byWh":{"FR04":[0,40],"DE":[5550,772],"FRVI":[0,1]},"byWhMonth":{"FR04":[null,null,null,null,[0,8],[0,6],[0,1],[0,3],[0,1],[0,12],[0,3],[0,6]],"DE":[[524,21],[238,39],[306,101],[294,63],[337,66],[473,35],[434,50],[442,49],[393,74],[553,77],[1043,130],[513,67]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,1],[0,0]]}},{"code":"BE","name":"比利时","all":[221,4193],"byMonth":[[21,61],[3,193],[10,247],[7,223],[13,339],[21,285],[16,467],[7,422],[23,464],[30,454],[52,622],[18,416]],"byWh":{"FR04":[0,1361],"DE":[221,2771],"FRVI":[0,61]},"byWhMonth":{"FR04":[null,[0,37],[0,52],[0,61],[0,172],[0,107],[0,207],[0,155],[0,192],[0,196],[0,110],[0,72]],"DE":[[21,61],[3,156],[10,195],[7,162],[13,167],[21,178],[16,260],[7,267],[23,272],[30,258],[52,451],[18,344]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,61],[0,0]]}},{"code":"ES","name":"西班牙","all":[8,3945],"byMonth":[[0,36],[1,61],[0,146],[0,101],[3,231],[0,254],[0,372],[0,424],[0,443],[1,413],[0,927],[3,537]],"byWh":{"FR04":[0,479],"DE":[8,3113],"FRVI":[0,353]},"byWhMonth":{"FR04":[null,[0,1],[0,12],[0,19],[0,63],[0,45],[0,38],[0,55],[0,65],[0,73],[0,33],[0,75]],"DE":[[0,36],[1,60],[0,134],[0,82],[3,168],[0,209],[0,334],[0,369],[0,378],[1,336],[0,630],[3,377]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,4],[0,264],[0,85]]}},{"code":"NL","name":"荷兰","all":[55,3717],"byMonth":[[7,139],[2,115],[2,203],[5,190],[2,292],[1,326],[0,349],[5,356],[6,405],[6,443],[10,562],[9,337]],"byWh":{"FR04":[0,391],"DE":[55,3224],"FRVI":[0,102]},"byWhMonth":{"FR04":[[0,1],null,null,null,[0,9],[0,18],[0,25],[0,42],[0,97],[0,95],[0,46],[0,58]],"DE":[[7,138],[2,115],[2,203],[5,190],[2,283],[1,308],[0,324],[5,314],[6,308],[6,348],[10,421],[9,272]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,95],[0,7]]}},{"code":"IT","name":"意大利","all":[36,3446],"byMonth":[[1,58],[1,78],[1,135],[4,114],[0,219],[5,226],[3,278],[7,253],[4,381],[5,410],[5,865],[0,429]],"byWh":{"FR04":[0,326],"DE":[36,2851],"FRVI":[0,269]},"byWhMonth":{"FR04":[null,[0,4],[0,2],[0,13],[0,45],[0,32],[0,14],[0,34],[0,59],[0,58],[0,30],[0,35]],"DE":[[1,58],[1,74],[1,133],[4,101],[0,174],[5,194],[3,264],[7,219],[4,322],[5,352],[5,607],[0,353]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,228],[0,41]]}},{"code":"PT","name":"葡萄牙","all":[26,2807],"byMonth":[[0,36],[0,84],[1,165],[5,58],[0,101],[3,104],[5,87],[4,249],[1,221],[4,341],[3,879],[0,482]],"byWh":{"FR04":[0,165],"DE":[26,2409],"FRVI":[0,233]},"byWhMonth":{"FR04":[null,[0,3],[0,13],[0,5],[0,4],[0,5],null,[0,28],[0,42],[0,33],[0,19],[0,13]],"DE":[[0,36],[0,81],[1,152],[5,53],[0,97],[3,99],[5,87],[4,221],[1,179],[4,308],[3,676],[0,420]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,184],[0,49]]}},{"code":"PL","name":"波兰","all":[50,2755],"byMonth":[[3,140],[0,117],[4,174],[1,142],[2,137],[8,183],[10,272],[9,268],[3,266],[3,333],[6,442],[1,281]],"byWh":{"FR04":[0,176],"DE":[50,2351],"FRVI":[0,228]},"byWhMonth":{"FR04":[null,[0,4],[0,1],null,[0,27],[0,4],[0,8],[0,9],[0,27],[0,36],[0,25],[0,35]],"DE":[[3,140],[0,113],[4,173],[1,142],[2,110],[8,179],[10,264],[9,259],[3,239],[3,297],[6,251],[1,184]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,166],[0,62]]}},{"code":"IE","name":"爱尔兰","all":[1389,892],"byMonth":[[46,13],[37,28],[49,31],[75,17],[74,36],[68,61],[170,45],[64,72],[159,67],[179,136],[308,249],[160,137]],"byWh":{"FR04":[0,62],"UK":[1389,0],"DE":[0,758],"FRVI":[0,72]},"byWhMonth":{"FR04":[null,[0,2],null,[0,2],[0,4],null,null,[0,5],[0,12],[0,26],[0,4],[0,7]],"UK":[[46,0],[37,0],[49,0],[75,0],[74,0],[68,0],[170,0],[64,0],[159,0],[179,0],[308,0],[160,0]],"DE":[[0,13],[0,26],[0,31],[0,15],[0,32],[0,61],[0,45],[0,67],[0,55],[0,110],[0,173],[0,130]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,72],[0,0]]}},{"code":"LU","name":"卢森堡","all":[891,336],"byMonth":[[101,7],[41,6],[68,18],[57,17],[75,34],[63,21],[65,24],[77,39],[67,52],[94,34],[117,57],[66,27]],"byWh":{"FR04":[0,78],"DE":[891,252],"FRVI":[0,6]},"byWhMonth":{"FR04":[null,null,[0,2],[0,1],[0,6],[0,1],[0,2],[0,12],[0,29],[0,11],[0,9],[0,5]],"DE":[[101,7],[41,6],[68,16],[57,16],[75,28],[63,20],[65,22],[77,27],[67,23],[94,23],[117,45],[66,19]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,3],[0,3]]}},{"code":"HU","name":"匈牙利","all":[40,726],"byMonth":[[6,13],[2,20],[1,32],[2,25],[4,33],[2,42],[4,68],[2,60],[3,88],[5,99],[6,131],[3,115]],"byWh":{"FR04":[0,18],"DE":[40,693],"FRVI":[0,15]},"byWhMonth":{"FR04":[null,null,null,null,null,null,[0,5],[0,1],[0,5],[0,2],[0,2],[0,3]],"DE":[[6,13],[2,20],[1,32],[2,25],[4,33],[2,42],[4,63],[2,59],[3,83],[5,97],[6,114],[3,112]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,15],[0,0]]}},{"code":"DK","name":"丹麦","all":[388,354],"byMonth":[[27,15],[8,11],[16,15],[18,34],[44,26],[12,36],[33,20],[40,36],[32,29],[55,26],[75,71],[28,35]],"byWh":{"FR04":[0,9],"DE":[388,338],"FRVI":[0,7]},"byWhMonth":{"FR04":[null,null,null,null,null,null,null,null,[0,5],[0,1],[0,3],null],"DE":[[27,15],[8,11],[16,15],[18,34],[44,26],[12,36],[33,20],[40,36],[32,24],[55,25],[75,61],[28,35]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,7],[0,0]]}},{"code":"HR","name":"克罗地亚","all":[211,405],"byMonth":[[20,6],[5,14],[7,54],[17,5],[17,11],[10,6],[14,19],[6,36],[16,26],[26,37],[40,122],[33,69]],"byWh":{"FR04":[0,2],"DE":[211,374],"FRVI":[0,29]},"byWhMonth":{"FR04":[null,null,null,null,null,null,null,[0,1],null,null,[0,1],null],"DE":[[20,6],[5,14],[7,54],[17,5],[17,11],[10,6],[14,19],[6,35],[16,26],[26,37],[40,92],[33,69]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,29],[0,0]]}},{"code":"SE","name":"瑞典","all":[7,547],"byMonth":[[0,9],[0,24],[0,45],[0,14],[0,19],[0,28],[0,32],[6,42],[0,43],[0,90],[1,135],[0,66]],"byWh":{"FR04":[0,12],"DE":[7,509],"FRVI":[0,26]},"byWhMonth":{"FR04":[null,null,[0,3],[0,1],null,null,null,[0,1],[0,2],[0,3],[0,2],null],"DE":[[0,9],[0,24],[0,42],[0,13],[0,19],[0,28],[0,32],[6,41],[0,41],[0,87],[1,107],[0,66]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,26],[0,0]]}},{"code":"CH","name":"瑞士","all":[1,542],"byMonth":[[0,0],[0,0],[0,7],[0,0],[0,0],[0,0],[0,89],[0,103],[0,78],[0,103],[0,116],[1,46]],"byWh":{"DE":[1,542]},"byWhMonth":{"DE":[[0,0],[0,0],[0,7],[0,0],[0,0],[0,0],[0,89],[0,103],[0,78],[0,103],[0,116],[1,46]]}},{"code":"RO","name":"罗马尼亚","all":[56,469],"byMonth":[[3,14],[2,18],[7,34],[0,11],[2,13],[3,28],[7,31],[6,51],[2,48],[2,63],[16,95],[6,63]],"byWh":{"FR04":[0,27],"DE":[56,419],"FRVI":[0,23]},"byWhMonth":{"FR04":[null,null,null,[0,3],[0,1],[0,1],null,[0,5],[0,4],[0,9],[0,4],null],"DE":[[3,14],[2,18],[7,34],[0,8],[2,12],[3,27],[7,31],[6,46],[2,44],[2,54],[16,68],[6,63]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,23],[0,0]]}},{"code":"CZ","name":"捷克","all":[84,368],"byMonth":[[10,18],[2,12],[3,22],[10,15],[11,17],[0,10],[9,24],[3,67],[5,42],[9,29],[10,46],[12,66]],"byWh":{"FR04":[0,12],"DE":[84,341],"FRVI":[0,15]},"byWhMonth":{"FR04":[null,null,null,null,null,null,null,null,[0,1],[0,4],[0,3],[0,4]],"DE":[[10,18],[2,12],[3,22],[10,15],[11,17],[0,10],[9,24],[3,67],[5,41],[9,25],[10,34],[12,56]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,9],[0,6]]}},{"code":"LT","name":"立陶宛","all":[72,245],"byMonth":[[15,5],[2,6],[3,8],[3,9],[4,15],[1,6],[3,14],[10,18],[10,30],[0,24],[18,54],[3,56]],"byWh":{"FR04":[0,13],"DE":[72,222],"FRVI":[0,10]},"byWhMonth":{"FR04":[null,null,null,[0,5],null,null,null,[0,1],[0,6],[0,1],null,null],"DE":[[15,5],[2,6],[3,8],[3,4],[4,15],[1,6],[3,14],[10,17],[10,24],[0,23],[18,44],[3,56]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,10],[0,0]]}},{"code":"SK","name":"斯洛伐克","all":[3,298],"byMonth":[[0,17],[0,14],[0,24],[0,11],[0,10],[0,11],[0,20],[1,16],[0,10],[1,31],[0,81],[1,53]],"byWh":{"FR04":[0,16],"DE":[3,264],"FRVI":[0,18]},"byWhMonth":{"FR04":[null,[0,2],null,null,[0,3],null,null,[0,1],null,[0,4],[0,4],[0,2]],"DE":[[0,17],[0,12],[0,24],[0,11],[0,7],[0,11],[0,20],[1,15],[0,10],[1,27],[0,62],[1,48]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,15],[0,3]]}},{"code":"FI","name":"芬兰","all":[77,207],"byMonth":[[9,9],[2,7],[4,8],[6,8],[10,6],[2,15],[3,19],[10,19],[9,16],[7,26],[13,55],[2,19]],"byWh":{"FR04":[0,2],"DE":[77,201],"FRVI":[0,4]},"byWhMonth":{"FR04":[null,null,null,null,null,null,[0,2],null,null,null,null,null],"DE":[[9,9],[2,7],[4,8],[6,8],[10,6],[2,15],[3,17],[10,19],[9,16],[7,26],[13,51],[2,19]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,4],[0,0]]}},{"code":"LV","name":"拉脱维亚","all":[116,151],"byMonth":[[7,3],[6,4],[7,6],[14,3],[16,6],[6,7],[10,9],[4,16],[8,17],[8,16],[28,44],[2,20]],"byWh":{"FR04":[0,6],"DE":[116,136],"FRVI":[0,9]},"byWhMonth":{"FR04":[null,null,null,null,null,null,null,[0,4],null,null,null,[0,2]],"DE":[[7,3],[6,4],[7,6],[14,3],[16,6],[6,7],[10,9],[4,12],[8,17],[8,16],[28,35],[2,18]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,9],[0,0]]}},{"code":"BG","name":"保加利亚","all":[72,148],"byMonth":[[9,7],[2,3],[2,12],[4,11],[3,5],[5,8],[3,7],[8,14],[5,18],[13,20],[15,28],[3,15]],"byWh":{"FR04":[0,6],"DE":[72,134],"FRVI":[0,8]},"byWhMonth":{"FR04":[null,null,[0,1],[0,1],null,null,null,[0,1],[0,1],[0,2],null,null],"DE":[[9,7],[2,3],[2,11],[4,10],[3,5],[5,8],[3,7],[8,13],[5,17],[13,18],[15,20],[3,15]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,8],[0,0]]}},{"code":"GR","name":"希腊","all":[63,151],"byMonth":[[1,2],[1,9],[5,17],[1,6],[2,5],[6,3],[5,5],[9,2],[8,16],[6,14],[14,38],[5,34]],"byWh":{"FR04":[0,5],"DE":[63,133],"FRVI":[0,13]},"byWhMonth":{"FR04":[null,[0,2],[0,1],null,[0,1],null,null,null,null,[0,1],null,null],"DE":[[1,2],[1,7],[5,16],[1,6],[2,4],[6,3],[5,5],[9,2],[8,16],[6,13],[14,25],[5,34]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,13],[0,0]]}},{"code":"SI","name":"斯洛文尼亚","all":[0,200],"byMonth":[[0,3],[0,15],[0,19],[0,4],[0,9],[0,10],[0,11],[0,14],[0,12],[0,16],[0,71],[0,16]],"byWh":{"FR04":[0,6],"DE":[0,189],"FRVI":[0,5]},"byWhMonth":{"FR04":[null,null,null,null,null,null,null,[0,3],[0,1],[0,1],null,[0,1]],"DE":[[0,3],[0,15],[0,19],[0,4],[0,9],[0,10],[0,11],[0,11],[0,11],[0,15],[0,66],[0,15]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,5],[0,0]]}},{"code":"EE","name":"爱沙尼亚","all":[46,104],"byMonth":[[4,5],[1,2],[3,4],[1,3],[2,1],[5,6],[3,3],[3,9],[0,21],[5,12],[17,27],[2,11]],"byWh":{"FR04":[0,4],"DE":[46,92],"FRVI":[0,8]},"byWhMonth":{"FR04":[null,[0,2],null,null,null,null,null,null,[0,1],[0,1],null,null],"DE":[[4,5],[1,0],[3,4],[1,3],[2,1],[5,6],[3,3],[3,9],[0,20],[5,11],[17,19],[2,11]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,8],[0,0]]}},{"code":"MT","name":"马耳他","all":[0,2],"byMonth":[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,2],[0,0],[0,0]],"byWh":{"DE":[0,2]},"byWhMonth":{"DE":[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,2],[0,0],[0,0]]}}]},"france":{"label":"法国全部仓库（派速捷 FR04+FR08 + FRVI）","whs":["FR04","FRVI"],"totals":{"all":[26541,78507],"byMonth":[[0,543],[0,2365],[0,3181],[0,5620],[0,6393],[0,8117],[2666,8902],[3794,6665],[5126,8309],[5215,7668],[4852,13626],[4888,7118]],"byWh":{"FR04":[25329,75300],"FRVI":[1212,3207]}},"countries":[{"code":"FR","name":"法国","all":[26541,73109],"byMonth":[[0,538],[0,2304],[0,3094],[0,5506],[0,6009],[0,7885],[2666,8592],[3794,6287],[5126,7695],[5215,7044],[4852,11929],[4888,6226]],"byWh":{"FR04":[25329,71459],"FRVI":[1212,1650]},"byWhMonth":{"FR04":[[0,538],[0,2304],[0,3094],[0,5506],[0,6009],[0,7885],[2666,8592],[3794,6287],[5126,7695],[4557,6550],[4490,10969],[4696,6030]],"FRVI":[null,null,null,null,null,null,null,null,null,[658,494],[362,960],[192,196]]}},{"code":"BE","name":"比利时","all":[0,1422],"byMonth":[null,[0,37],[0,52],[0,61],[0,172],[0,107],[0,207],[0,155],[0,192],[0,196],[0,171],[0,72]],"byWh":{"FR04":[0,1361],"FRVI":[0,61]},"byWhMonth":{"FR04":[null,[0,37],[0,52],[0,61],[0,172],[0,107],[0,207],[0,155],[0,192],[0,196],[0,110],[0,72]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,61],[0,0]]}},{"code":"ES","name":"西班牙","all":[0,832],"byMonth":[null,[0,1],[0,12],[0,19],[0,63],[0,45],[0,38],[0,55],[0,65],[0,77],[0,297],[0,160]],"byWh":{"FR04":[0,479],"FRVI":[0,353]},"byWhMonth":{"FR04":[null,[0,1],[0,12],[0,19],[0,63],[0,45],[0,38],[0,55],[0,65],[0,73],[0,33],[0,75]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,4],[0,264],[0,85]]}},{"code":"DE","name":"德国","all":[0,667],"byMonth":[[0,4],[0,4],null,[0,3],[0,41],[0,13],[0,8],[0,17],[0,64],[0,51],[0,144],[0,318]],"byWh":{"FR04":[0,625],"FRVI":[0,42]},"byWhMonth":{"FR04":[[0,4],[0,4],null,[0,3],[0,41],[0,13],[0,8],[0,17],[0,64],[0,48],[0,106],[0,317]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,3],[0,38],[0,1]]}},{"code":"IT","name":"意大利","all":[0,595],"byMonth":[null,[0,4],[0,2],[0,13],[0,45],[0,32],[0,14],[0,34],[0,59],[0,58],[0,258],[0,76]],"byWh":{"FR04":[0,326],"FRVI":[0,269]},"byWhMonth":{"FR04":[null,[0,4],[0,2],[0,13],[0,45],[0,32],[0,14],[0,34],[0,59],[0,58],[0,30],[0,35]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,228],[0,41]]}},{"code":"NL","name":"荷兰","all":[0,493],"byMonth":[[0,1],null,null,null,[0,9],[0,18],[0,25],[0,42],[0,97],[0,95],[0,141],[0,65]],"byWh":{"FR04":[0,391],"FRVI":[0,102]},"byWhMonth":{"FR04":[[0,1],null,null,null,[0,9],[0,18],[0,25],[0,42],[0,97],[0,95],[0,46],[0,58]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,95],[0,7]]}},{"code":"PL","name":"波兰","all":[0,404],"byMonth":[null,[0,4],[0,1],null,[0,27],[0,4],[0,8],[0,9],[0,27],[0,36],[0,191],[0,97]],"byWh":{"FR04":[0,176],"FRVI":[0,228]},"byWhMonth":{"FR04":[null,[0,4],[0,1],null,[0,27],[0,4],[0,8],[0,9],[0,27],[0,36],[0,25],[0,35]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,166],[0,62]]}},{"code":"PT","name":"葡萄牙","all":[0,398],"byMonth":[null,[0,3],[0,13],[0,5],[0,4],[0,5],null,[0,28],[0,42],[0,33],[0,203],[0,62]],"byWh":{"FR04":[0,165],"FRVI":[0,233]},"byWhMonth":{"FR04":[null,[0,3],[0,13],[0,5],[0,4],[0,5],null,[0,28],[0,42],[0,33],[0,19],[0,13]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,184],[0,49]]}},{"code":"IE","name":"爱尔兰","all":[0,134],"byMonth":[null,[0,2],null,[0,2],[0,4],null,null,[0,5],[0,12],[0,26],[0,76],[0,7]],"byWh":{"FR04":[0,62],"FRVI":[0,72]},"byWhMonth":{"FR04":[null,[0,2],null,[0,2],[0,4],null,null,[0,5],[0,12],[0,26],[0,4],[0,7]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,72],[0,0]]}},{"code":"LU","name":"卢森堡","all":[0,84],"byMonth":[null,null,[0,2],[0,1],[0,6],[0,1],[0,2],[0,12],[0,29],[0,11],[0,12],[0,8]],"byWh":{"FR04":[0,78],"FRVI":[0,6]},"byWhMonth":{"FR04":[null,null,[0,2],[0,1],[0,6],[0,1],[0,2],[0,12],[0,29],[0,11],[0,9],[0,5]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,3],[0,3]]}},{"code":"RO","name":"罗马尼亚","all":[0,50],"byMonth":[null,null,null,[0,3],[0,1],[0,1],null,[0,5],[0,4],[0,9],[0,27],[0,0]],"byWh":{"FR04":[0,27],"FRVI":[0,23]},"byWhMonth":{"FR04":[null,null,null,[0,3],[0,1],[0,1],null,[0,5],[0,4],[0,9],[0,4],null],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,23],[0,0]]}},{"code":"AT","name":"奥地利","all":[0,41],"byMonth":[null,null,null,null,[0,8],[0,6],[0,1],[0,3],[0,1],[0,12],[0,4],[0,6]],"byWh":{"FR04":[0,40],"FRVI":[0,1]},"byWhMonth":{"FR04":[null,null,null,null,[0,8],[0,6],[0,1],[0,3],[0,1],[0,12],[0,3],[0,6]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,1],[0,0]]}},{"code":"SE","name":"瑞典","all":[0,38],"byMonth":[null,null,[0,3],[0,1],null,null,null,[0,1],[0,2],[0,3],[0,28],[0,0]],"byWh":{"FR04":[0,12],"FRVI":[0,26]},"byWhMonth":{"FR04":[null,null,[0,3],[0,1],null,null,null,[0,1],[0,2],[0,3],[0,2],null],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,26],[0,0]]}},{"code":"SK","name":"斯洛伐克","all":[0,34],"byMonth":[null,[0,2],null,null,[0,3],null,null,[0,1],null,[0,4],[0,19],[0,5]],"byWh":{"FR04":[0,16],"FRVI":[0,18]},"byWhMonth":{"FR04":[null,[0,2],null,null,[0,3],null,null,[0,1],null,[0,4],[0,4],[0,2]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,15],[0,3]]}},{"code":"HU","name":"匈牙利","all":[0,33],"byMonth":[null,null,null,null,null,null,[0,5],[0,1],[0,5],[0,2],[0,17],[0,3]],"byWh":{"FR04":[0,18],"FRVI":[0,15]},"byWhMonth":{"FR04":[null,null,null,null,null,null,[0,5],[0,1],[0,5],[0,2],[0,2],[0,3]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,15],[0,0]]}},{"code":"HR","name":"克罗地亚","all":[0,31],"byMonth":[null,null,null,null,null,null,null,[0,1],null,[0,0],[0,30],[0,0]],"byWh":{"FR04":[0,2],"FRVI":[0,29]},"byWhMonth":{"FR04":[null,null,null,null,null,null,null,[0,1],null,null,[0,1],null],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,29],[0,0]]}},{"code":"CZ","name":"捷克","all":[0,27],"byMonth":[null,null,null,null,null,null,null,null,[0,1],[0,4],[0,12],[0,10]],"byWh":{"FR04":[0,12],"FRVI":[0,15]},"byWhMonth":{"FR04":[null,null,null,null,null,null,null,null,[0,1],[0,4],[0,3],[0,4]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,9],[0,6]]}},{"code":"LT","name":"立陶宛","all":[0,23],"byMonth":[null,null,null,[0,5],null,null,null,[0,1],[0,6],[0,1],[0,10],[0,0]],"byWh":{"FR04":[0,13],"FRVI":[0,10]},"byWhMonth":{"FR04":[null,null,null,[0,5],null,null,null,[0,1],[0,6],[0,1],null,null],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,10],[0,0]]}},{"code":"GR","name":"希腊","all":[0,18],"byMonth":[null,[0,2],[0,1],null,[0,1],null,null,null,null,[0,1],[0,13],[0,0]],"byWh":{"FR04":[0,5],"FRVI":[0,13]},"byWhMonth":{"FR04":[null,[0,2],[0,1],null,[0,1],null,null,null,null,[0,1],null,null],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,13],[0,0]]}},{"code":"DK","name":"丹麦","all":[0,16],"byMonth":[null,null,null,null,null,null,null,null,[0,5],[0,1],[0,10],[0,0]],"byWh":{"FR04":[0,9],"FRVI":[0,7]},"byWhMonth":{"FR04":[null,null,null,null,null,null,null,null,[0,5],[0,1],[0,3],null],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,7],[0,0]]}},{"code":"LV","name":"拉脱维亚","all":[0,15],"byMonth":[null,null,null,null,null,null,null,[0,4],null,[0,0],[0,9],[0,2]],"byWh":{"FR04":[0,6],"FRVI":[0,9]},"byWhMonth":{"FR04":[null,null,null,null,null,null,null,[0,4],null,null,null,[0,2]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,9],[0,0]]}},{"code":"BG","name":"保加利亚","all":[0,14],"byMonth":[null,null,[0,1],[0,1],null,null,null,[0,1],[0,1],[0,2],[0,8],[0,0]],"byWh":{"FR04":[0,6],"FRVI":[0,8]},"byWhMonth":{"FR04":[null,null,[0,1],[0,1],null,null,null,[0,1],[0,1],[0,2],null,null],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,8],[0,0]]}},{"code":"EE","name":"爱沙尼亚","all":[0,12],"byMonth":[null,[0,2],null,null,null,null,null,null,[0,1],[0,1],[0,8],[0,0]],"byWh":{"FR04":[0,4],"FRVI":[0,8]},"byWhMonth":{"FR04":[null,[0,2],null,null,null,null,null,null,[0,1],[0,1],null,null],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,8],[0,0]]}},{"code":"SI","name":"斯洛文尼亚","all":[0,11],"byMonth":[null,null,null,null,null,null,null,[0,3],[0,1],[0,1],[0,5],[0,1]],"byWh":{"FR04":[0,6],"FRVI":[0,5]},"byWhMonth":{"FR04":[null,null,null,null,null,null,null,[0,3],[0,1],[0,1],null,[0,1]],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,5],[0,0]]}},{"code":"FI","name":"芬兰","all":[0,6],"byMonth":[null,null,null,null,null,null,[0,2],null,null,[0,0],[0,4],[0,0]],"byWh":{"FR04":[0,2],"FRVI":[0,4]},"byWhMonth":{"FR04":[null,null,null,null,null,null,[0,2],null,null,null,null,null],"FRVI":[null,null,null,null,null,null,null,null,null,[0,0],[0,4],[0,0]]}}]}}};
+
+(function(){
+  var ALL = 'ALL', NEAR = 'NEAR';
+
+  function fmt(n){ return (n===null||n===undefined||isNaN(n)) ? '—' : Number(n).toLocaleString('en-US'); }
+  function pct(v, dp){ return (v===null||v===undefined||isNaN(v)) ? '—' : Number(v).toFixed(dp===undefined?2:dp)+'%'; }
+  function rateOf(s, n){ var t = s + n; return t ? +(s/t*100).toFixed(2) : null; }
+  function blk(a){ var s = a ? a[0] : 0, n = a ? a[1] : 0; return {self:s, non:n, total:s+n, rate:rateOf(s,n)}; }
+  function ppTxt(v){
+    if(v===null||v===undefined||isNaN(v)) return '<span class="flat">—</span>';
+    var s = (v>0?'+':'') + v.toFixed(2) + 'pp';
+    return '<span class="'+(v>0?'up':(v<0?'down':'flat'))+'">'+s+'</span>';
+  }
+  function el(id){ return document.getElementById(id); }
+  function setHTML(id, h){ var e = el(id); if(e) e.innerHTML = h; }
+  function isMonth(k){ return k !== ALL && k !== NEAR; }
+  function periodLabel(k){
+    if(k === ALL) return '全区间累计';
+    if(k === NEAR) return '近 30 天';
+    return k.replace('-', ' 年 ') + ' 月';
+  }
+
+  if(!EU || !EU.countryFull || !EU.europe || !EU.france){
+    setHTML('euTopSub', '欧洲自提数据尚未生成，请先运行 scripts/build_eu_dashboard.py。');
+    var kk = el('euAKpis'); if(kk) kk.style.display = 'none';
+    return;
+  }
+
+  var M = EU.meta, MONTHS = M.months;
+  var CF = EU.countryFull, GROUPS = {europe: EU.europe, france: EU.france};
+
+  setHTML('euTopSub',
+    '按<b>发货仓</b>聚合；每个模块都能单独切<b>收货国家</b>和<b>统计区间</b>，筛后该模块所有卡片只算发往该国的单'
+    + '｜数据区间：FR04+FR08 <b>'+M.fr04.from+' ~ '+M.fr04.to+'</b>，谷仓 <b>'+M.gc.from+' ~ '+M.gc.to+'</b>');
+
+  /* ---------- 取数：收货国 × 区间 ---------- */
+  function countryRow(scope, code){
+    var list = CF[scope].countries || [];
+    for(var i=0;i<list.length;i++){ if(list[i].code === code) return list[i]; }
+    return null;
+  }
+  function ctryName(scope, code){
+    if(!code || code === ALL) return '全部收货国';
+    var c = countryRow(scope, code);
+    return c ? (c.name + ' ' + c.code) : code;
+  }
+  function scopeBlock(scope, code, period){
+    var g = GROUPS[scope], cf = CF[scope];
+    if(!code || code === ALL){
+      if(period === NEAR) return {self:g.near.self, non:g.near.non, total:g.near.total, rate:g.near.rate};
+      if(period === ALL) return blk(cf.totals.all);
+      return blk(cf.totals.byMonth[MONTHS.indexOf(period)]);
+    }
+    var c = countryRow(scope, code);
+    if(!c) return {self:0, non:0, total:0, rate:null};
+    if(period === ALL) return blk(c.all);
+    if(period === NEAR) return null;      // 单国没有近 30 天（谷仓无逐日收货国）
+    return blk(c.byMonth[MONTHS.indexOf(period)]);
+  }
+  function monthRateSeries(scope, code){
+    return MONTHS.map(function(m, i){
+      if(!code || code === ALL){
+        var row = GROUPS[scope].byMonth[i];
+        return row ? row.rate : null;
+      }
+      var c = countryRow(scope, code);
+      if(!c) return null;
+      var b = blk(c.byMonth[i]);
+      return b.total ? b.rate : null;
+    });
+  }
+  function whMonthSeries(wh, code){
+    return MONTHS.map(function(m, i){
+      if(!code || code === ALL) return EU.whTrend[wh][i];
+      var c = countryRow('france', code);
+      if(!c) return null;
+      var b = blk((c.byWhMonth[wh] || [])[i]);
+      return b.total ? b.rate : null;
+    });
+  }
+
+  /* ---------- 下拉 ---------- */
+  function fillCtry(sel, scope){
+    if(!sel) return;
+    var rows = CF[scope].countries || [];
+    var opts = ['<option value="'+ALL+'">全部收货国（'+rows.length+' 国）</option>'];
+    rows.forEach(function(c){
+      /* 2026-12-15 用户「单量不要显示在这里太丑了」→ 下拉只留国家名 + 代码，单量放图表/表里看 */
+      opts.push('<option value="'+c.code+'">'+c.name+' '+c.code+'</option>');
+    });
+    sel.innerHTML = opts.join('');
+  }
+  function fillPeriod(sel, withNear, keep){
+    if(!sel) return;
+    var opts = ['<option value="'+ALL+'">全区间累计</option>'];
+    if(withNear) opts.push('<option value="'+NEAR+'">近 30 天</option>');
+    MONTHS.forEach(function(m){
+      opts.push('<option value="'+m+'">'+periodLabel(m)+(m===M.partialMonth?'（不完整）':'')+'</option>');
+    });
+    sel.innerHTML = opts.join('');
+    if(keep) sel.value = keep;
+  }
+
+  /* ---------- KPI ---------- */
+  function kpiCards(scope, code, period){
+    var b = scopeBlock(scope, code, period);
+    var g = GROUPS[scope];
+    var lab = periodLabel(period);
+    var single = code && code !== ALL;
+    var base = single ? blk(countryRow(scope, code).all) : blk(CF[scope].totals.all);
+    if(period === ALL){
+      return [
+        {cls:'self', label:'自提单（全区间累计）', value:fmt(b.self), unit:'单',
+         foot:'占全区间累计 '+(b.total?pct(b.self/b.total*100):'—')},
+        {cls:'non', label:'一件代发单（全区间累计）', value:fmt(b.non), unit:'单',
+         foot:'占全区间累计 '+(b.total?pct(b.non/b.total*100):'—')},
+        {cls:'', label:'自提率（全区间累计）', value:pct(b.rate), unit:'',
+         foot:fmt(b.total)+' 单合计'},
+        single
+          ? {cls:'', label:'该收货国占本口径合计', value:pct(base.total && g.all.total ? base.total/g.all.total*100 : null), unit:'',
+             foot:fmt(base.total)+' 单｜全部 '+fmt(g.all.total)+' 单'}
+          : {cls:'', label:'自提率（近 30 天）', value:pct(g.near.rate), unit:'',
+             foot:fmt(g.near.total)+' 单｜较全区间 '+ppTxt(g.deltaPP)}
+      ];
+    }
+    var d = (b.rate===null || base.rate===null) ? null : +(b.rate - base.rate).toFixed(2);
+    return [
+      {cls:'self', label:'自提单（'+lab+'）', value:fmt(b.self), unit:'单',
+       foot:'占 '+lab+' '+(b.total?pct(b.self/b.total*100):'—')},
+      {cls:'non', label:'一件代发单（'+lab+'）', value:fmt(b.non), unit:'单',
+       foot:'占 '+lab+' '+(b.total?pct(b.non/b.total*100):'—')},
+      {cls:'', label:'自提率（'+lab+'）', value:pct(b.rate), unit:'',
+       foot:fmt(b.total)+' 单合计'+(period===M.partialMonth?'｜不完整月':'')},
+      {cls:'', label:lab+' 自提率 − 全区间', value:(d===null?'—':((d>0?'+':'')+d.toFixed(2)+'pp')), unit:'',
+       foot:'全区间累计 '+pct(base.rate)+'｜不是环比'}
+    ];
+  }
+  function renderKpis(id, scope, code, period){
+    setHTML(id, kpiCards(scope, code, period).map(function(c){
+      return '<div class="eu-kpi"><div class="label">'+c.label+'</div>'
+        + '<div class="value '+(c.cls||'')+'">'+c.value+(c.unit?'<small>'+c.unit+'</small>':'')+'</div>'
+        + '<div class="foot">'+c.foot+'</div></div>';
+    }).join(''));
+  }
+
+  /* ---------- 圆盘：左 = 所选区间，右 = 对照 ---------- */
+  function pieOption(b){
+    return {
+      animation:false,
+      title:{
+        text: (b.rate===null ? '—' : b.rate.toFixed(1)+'%'),
+        subtext:'自提率',
+        left:'center', top:'33%',
+        textStyle:{fontSize:20, fontWeight:600, color:'#0F6E56'},
+        subtextStyle:{fontSize:11, color:'#6b7280'}
+      },
+      tooltip:{trigger:'item',
+        formatter:function(p){
+          return p.marker + p.name + '：' + fmt(p.value) + ' 单（' + p.percent + '%）';
+        }},
+      legend:{bottom:2, itemWidth:10, itemHeight:8, textStyle:{fontSize:11}},
+      series:[{
+        name:'自提结构', type:'pie', radius:['58%','78%'], center:['50%','46%'],
+        avoidLabelOverlap:true,
+        itemStyle:{borderColor:'#fff', borderWidth:2},
+        label:{show:true, formatter:'{d}%', fontSize:11, color:'#5F5E5A'},
+        labelLine:{length:6, length2:6},
+        data:[
+          {name:'自提单', value:(b.self||0), itemStyle:{color:'#0F6E56'}},
+          {name:'一件代发', value:(b.non||0), itemStyle:{color:'#185FA5'}}
+        ]
+      }]
+    };
+  }
+  function renderPies(scope, code, period, pies, caps, hintId){
+    var single = code && code !== ALL;
+    /* 单国没有「近 30 天」档：右盘换成「全部收货国同区间」做对照，
+       否则左右两盘是同一批单，会画成一模一样。 */
+    var left = scopeBlock(scope, code, period);
+    var right, rightLab;
+    if(single){
+      right = scopeBlock(scope, ALL, period);
+      rightLab = periodLabel(period) + ' · 全部收货国';
+    }else{
+      var refKey = period === NEAR ? ALL : NEAR;
+      right = scopeBlock(scope, code, refKey);
+      rightLab = periodLabel(refKey);
+    }
+
+    setHTML(caps[0], '<b>'+periodLabel(period)+'</b>'
+      + (single ? ' · ' + ctryName(scope, code) : '')
+      + ' ｜ 合计 '+fmt(left.total)+' 单');
+    setHTML(caps[1], (right ? '<b>'+rightLab+'</b> ｜ 合计 '+fmt(right.total)+' 单' : '该口径无对照盘'));
+    var e1 = el(pies[1]);
+    if(e1 && e1.parentNode) e1.parentNode.style.display = right ? '' : 'none';
+
+    setHTML(hintId, '左边 = 所选区间（'+periodLabel(period)+'），右边 = 对照'
+      + (single ? '（单国没有「近 30 天」档，右盘换成全部收货国同区间）'
+                : (period === NEAR ? '（已选近 30 天，对照取全区间累计）' : '（近 30 天）'))
+      + '；环上百分比是单量占比，中心是自提率。');
+
+    var c1 = chart(pies[0]); if(c1) c1.setOption(pieOption(left), true);
+    var c2 = chart(pies[1]); if(c2 && right) c2.setOption(pieOption(right), true);
+  }
+
+  /* ---------- 图表基础设施 ---------- */
+  var CHARTS = {};
+  function chart(id){
+    var c = el(id);
+    if(!c || typeof echarts === 'undefined' || !echarts.init) return null;
+    if(!CHARTS[id]) CHARTS[id] = echarts.init(c);
+    return CHARTS[id];
+  }
+  /* 卡片行内等高后，图表容器高度会变 → 跟着 resize */
+  if(window.ResizeObserver){
+    var ro = new ResizeObserver(function(list){
+      list.forEach(function(en){
+        var inst = CHARTS[en.target.id];
+        if(inst){ try{ inst.resize(); }catch(e){} }
+      });
+    });
+    document.querySelectorAll('.eu-chart').forEach(function(c){ ro.observe(c); });
+  }
+
+  function gridBox(top, bottom, left, right){
+    return {top:(top===undefined?34:top), bottom:(bottom===undefined?26:bottom),
+            left:(left===undefined?52:left), right:(right===undefined?18:right), containLabel:true};
+  }
+
+  /* ---------- 逐月折线 ---------- */
+  function decorate(scope, v, i, code){
+    if(v === null) return null;
+    if(code && code !== ALL) return v;
+    var r = GROUPS[scope].byMonth[i];
+    if(!r) return v;
+    if(r.partial) return {value:v, symbol:'circle', symbolSize:9,
+                          itemStyle:{color:'#BA7517', borderColor:'#BA7517'}};
+    if(r.understated) return {value:v, symbol:'emptyCircle', symbolSize:8,
+                              itemStyle:{color:'#fff', borderColor:'#185FA5', borderWidth:2}};
+    return v;
+  }
+  function trendOption(scope, code, period, mode){
+    var marks = [];
+    if(!code || code === ALL){
+      if(M.selfFromFR04 && MONTHS.indexOf(M.selfFromFR04) > 0){
+        marks.push({xAxis:M.selfFromFR04,
+          label:{formatter:'FR04+FR08 自提上线', fontSize:10, color:'#BA7517', position:'end', distance:4},
+          lineStyle:{color:'#E5B769', type:'dashed', width:1}});
+      }
+      if(M.frviFrom && MONTHS.indexOf(M.frviFrom) > 0){
+        marks.push({xAxis:M.frviFrom,
+          label:{formatter:'FRVI 仓启用', fontSize:10, color:'#0F6E56', position:'end', distance:4},
+          lineStyle:{color:'#7FC8B0', type:'dashed', width:1}});
+      }
+    }
+    if(isMonth(period) && MONTHS.indexOf(period) > 0){
+      marks.push({xAxis:period,
+        label:{formatter:'所选', fontSize:10, color:'#185FA5', position:'end', distance:4},
+        lineStyle:{color:'#185FA5', type:'solid', width:1.4}});
+    }
+    var series;
+    if(mode === 'eu'){
+      series = [
+        {name:'欧洲合计', type:'line', smooth:true, symbolSize:6, connectNulls:false,
+         lineStyle:{width:2.4, color:'#185FA5'}, itemStyle:{color:'#185FA5'},
+         data:monthRateSeries('europe', code).map(function(v,i){ return decorate('europe', v, i, code); }),
+         markLine: marks.length ? {symbol:'none', silent:true, data:marks} : undefined},
+        {name:'法国全部仓库合计', type:'line', smooth:true, symbolSize:5, connectNulls:false,
+         lineStyle:{width:2.4, color:'#A32D2D'}, itemStyle:{color:'#A32D2D'},
+         data:monthRateSeries('france', code).map(function(v,i){ return decorate('france', v, i, code); })}
+      ];
+    }else{
+      var WH = {FR04:'#185FA5', FRVI:'#0F6E56'};
+      series = ['FR04','FRVI'].map(function(k){
+        return {name:EU.byWh[k].label, type:'line', smooth:true, symbolSize:4, connectNulls:false,
+                lineStyle:{width:2.2, color:WH[k]}, itemStyle:{color:WH[k]},
+                data:whMonthSeries(k, code)};
+      });
+      series.push({name:'法国合计', type:'line', smooth:true, symbolSize:5, connectNulls:false,
+        lineStyle:{width:2, color:'#A32D2D', type:'dashed'}, itemStyle:{color:'#A32D2D'},
+        data:monthRateSeries('france', code).map(function(v,i){ return decorate('france', v, i, code); })});
+    }
+    return {
+      animation:false,
+      tooltip:{trigger:'axis', axisPointer:{type:'line'},
+        formatter:function(p){
+          var i = p[0].dataIndex, m = MONTHS[i];
+          var head = m + (m === M.partialMonth ? '（不完整月）' : '') + '<br/>';
+          var body = p.map(function(x){
+            var v = (x.value && typeof x.value === 'object') ? x.value.value : x.value;
+            return x.marker + x.seriesName + '：' + (v===null||v===undefined ? '无样本' : (+v).toFixed(2)+'%');
+          }).join('<br/>');
+          var b = scopeBlock(scope, code, m);
+          return head + body + '<br/>合计 ' + fmt(b.total) + ' 单｜自提 ' + fmt(b.self) + ' 单';
+        }},
+      legend:{top:0, itemWidth:14, itemHeight:8, textStyle:{fontSize:11.5}},
+      grid:gridBox(mode === 'eu' ? 46 : 54, 30, 46, 18),
+      xAxis:{type:'category', data:MONTHS, boundaryGap:false,
+             axisLine:{lineStyle:{color:'#E6E8EC'}}, axisLabel:{fontSize:11, color:'#5F5E5A'}},
+      yAxis:{type:'value', min:0, max:100, interval:25,
+             axisLabel:{formatter:'{value}%', fontSize:11},
+             splitLine:{lineStyle:{color:'#EEF0F3'}}},
+      series:series
+    };
+  }
+
+  /* ---------- 自提单收货国 ---------- */
+  function ccSelfOf(c, period){
+    if(period === ALL) return c.all[0];
+    var b = c.byMonth[MONTHS.indexOf(period)];
+    return b ? b[0] : 0;
+  }
+  function ccRows(scope, period, topN){
+    var rows = (CF[scope].countries || [])
+      .filter(function(c){ return ccSelfOf(c, period) > 0; })
+      .sort(function(a,b){ return ccSelfOf(b, period) - ccSelfOf(a, period); });
+    var TOP = topN || 10;
+    var head = rows.slice(0, TOP), tail = rows.slice(TOP);
+    var totSelf = rows.reduce(function(s,c){ return s + ccSelfOf(c, period); }, 0);
+    var restSelf = tail.reduce(function(s,c){ return s + ccSelfOf(c, period); }, 0);
+    return {head:head, tail:tail, totSelf:totSelf,
+            rest: tail.length ? {n:tail.length, self:restSelf,
+                                 share: totSelf ? +(restSelf/totSelf*100).toFixed(2) : null} : null};
+  }
+  function ccOption(scope, period){
+    var r = ccRows(scope, period);
+    var items = r.head.map(function(c){
+      var s = ccSelfOf(c, period);
+      return {name:c.name + ' ' + c.code, self:s, share:(r.totSelf ? +(s/r.totSelf*100).toFixed(2) : null)};
+    });
+    if(r.rest) items.push({name:'其余 '+r.rest.n+' 国', self:r.rest.self, share:r.rest.share});
+    var rev = items.slice().reverse();
+    return {
+      animation:false,
+      tooltip:{trigger:'axis', axisPointer:{type:'shadow'},
+        formatter:function(p){
+          var it = rev[p[0].dataIndex];
+          return it.name + '<br/>' + fmt(it.self) + ' 单自提（' + (it.share===null?'—':it.share.toFixed(2)+'%') + '）';
+        }},
+      grid:{left:78, right:62, top:10, bottom:20},
+      xAxis:{type:'value', axisLabel:{fontSize:10, color:'#6b7280'}, splitLine:{lineStyle:{color:'#EEF0F3'}}},
+      yAxis:{type:'category', data:rev.map(function(i){ return i.name; }),
+             axisLabel:{color:'#6b7280', fontSize:10}, axisLine:{lineStyle:{color:'#e6e8ec'}}},
+      series:[{
+        name:'自提单', type:'bar', barMaxWidth:16,
+        data:rev.map(function(i){ return {value:i.self, itemStyle:{color:'#0F6E56', borderRadius:[0,3,3,0]}}; }),
+        label:{show:true, position:'right', color:'#6b7280', fontSize:10,
+               formatter:function(p){ return fmt(p.value); }}
+      }]
+    };
+  }
+  function ccOptionOne(scope, code){
+    var c = countryRow(scope, code);
+    var arr = (c && c.byMonth) || [];
+    return {
+      animation:false,
+      tooltip:{trigger:'axis', axisPointer:{type:'shadow'},
+        formatter:function(p){
+          var i = p[0].dataIndex, b = blk(arr[i]);
+          return MONTHS[i] + '<br/>自提 ' + fmt(b.self) + ' 单<br/>该国该月合计 ' + fmt(b.total) + ' 单（自提率 ' + pct(b.rate) + '）';
+        }},
+      grid:{left:12, right:12, top:16, bottom:24, containLabel:true},
+      xAxis:{type:'category', data:MONTHS.map(function(m){ return m.slice(5)+'月'; }),
+             axisLine:{lineStyle:{color:'#E6E8EC'}}, axisLabel:{fontSize:10, color:'#5F5E5A'}},
+      yAxis:{type:'value', axisLabel:{fontSize:10, color:'#6b7280'}, splitLine:{lineStyle:{color:'#EEF0F3'}}},
+      series:[{
+        name:'自提单', type:'bar', barMaxWidth:22,
+        data:MONTHS.map(function(m,i){
+          var b = blk(arr[i]);
+          return {value:b.self, itemStyle:{color:'#0F6E56', borderRadius:[3,3,0,0]}};
+        }),
+        label:{show:true, position:'top', color:'#6b7280', fontSize:9,
+               formatter:function(p){ return p.value ? fmt(p.value) : ''; }}
+      }]
+    };
+  }
+
+  /* ---------- 状态 ---------- */
+  var ST = {
+    a:  {ctry:ALL, period:ALL},
+    b:  {ctry:ALL, period:ALL},
+    c1: {ctry:ALL, period:ALL},
+    c2: {ctry:ALL, period:ALL}
+  };
+
+  /* ---------- 模块渲染 ---------- */
+  function renderMod(st, ids, scope, mode){
+    if(st.ctry !== ALL && st.period === NEAR) st.period = ALL;    // 单国没有近 30 天
+    var selC = el(ids.ctry), selP = el(ids.period);
+    if(selC && selC.value !== st.ctry) selC.value = st.ctry;
+    if(selP){
+      fillPeriod(selP, st.ctry === ALL, st.period);
+      selP.value = st.period;
+    }
+    var b = scopeBlock(scope, st.ctry, st.period) || {self:0,non:0,total:0,rate:null};
+    setHTML(ids.sub, '｜' + ctryName(scope, st.ctry) + ' · ' + periodLabel(st.period)
+      + '：自提 ' + fmt(b.self) + ' 单 / 一件代发 ' + fmt(b.non) + ' 单（自提率 ' + pct(b.rate) + '）');
+    renderKpis(ids.kpis, scope, st.ctry, st.period);
+    renderPies(scope, st.ctry, st.period, ids.pies, ids.caps, ids.pieHint);
+    var t = chart(ids.trend);
+    if(t) t.setOption(trendOption(scope, st.ctry, st.period, mode), true);
+  }
+
+  function renderCc(st, ids, scope){
+    var selC = el(ids.ctry); if(selC && selC.value !== st.ctry) selC.value = st.ctry;
+    var selP = el(ids.period); if(selP && selP.value !== st.period) selP.value = st.period;
+    var single = st.ctry !== ALL;
+    var c = chart(ids.bar);
+    if(c) c.setOption(single ? ccOptionOne(scope, st.ctry) : ccOption(scope, st.period), true);
+    if(single){
+      var cc = countryRow(scope, st.ctry);
+      var tot = cc ? blk(cc.all) : {self:0, total:0, rate:null};
+      var allSelf = GROUPS[scope].all.self;
+      setHTML(ids.hint, ctryName(scope, st.ctry) + ' · 按月看自提单：全区间 ' + fmt(tot.self)
+        + ' 单，占该口径自提单 ' + pct(allSelf ? tot.self/allSelf*100 : null)
+        + '｜切「全部收货国」看国家榜');
+    }else{
+      var r = ccRows(scope, st.period);
+      var top = r.head[0];
+      setHTML(ids.hint, periodLabel(st.period) + '：' + (r.head.length + (r.rest ? r.rest.n : 0)) + ' 国 · 合计 '
+        + fmt(r.totSelf) + ' 单自提单'
+        + (top ? ' · ' + top.name + ' ' + fmt(ccSelfOf(top, st.period))
+               + '（' + pct(r.totSelf ? ccSelfOf(top, st.period)/r.totSelf*100 : null) + '）' : ''));
+    }
+  }
+
+  function renderAll(){
+    renderMod(ST.a, {ctry:'euACtry', period:'euAPeriod', sub:'euASub', kpis:'euAKpis',
+                     pies:['chEuAPieA','chEuAPieB'], caps:['euACapA','euACapB'], pieHint:null,
+                     trend:'chEuATrend'}, 'europe', 'eu');
+    setHTML('euATrendHint', '欧洲合计 = 四组自提单 ÷ 四组单量；法国 = FR04+FR08 + FRVI。缺口留空 = 该月无样本或仓未启用。'
+      + (ST.a.ctry !== ALL ? '（已按收货国 ' + ctryName('europe', ST.a.ctry) + ' 过滤）' : ''));
+    renderMod(ST.b, {ctry:'euBCtry', period:'euBPeriod', sub:'euBSub', kpis:'euBKpis',
+                     pies:['chEuBPieA','chEuBPieB'], caps:['euBCapA','euBCapB'], pieHint:null,
+                     trend:'chEuBTrend'}, 'france', 'fr');
+    setHTML('euBTrendHint', '蓝 = 派速捷 FR04+FR08，绿 = 谷仓 FRVI，红虚线 = 法国全部仓库合计；FR04+FR08 自提 2026-07 起、FRVI 仓 2026-10 起。'
+      + (ST.b.ctry !== ALL ? '（已按收货国 ' + ctryName('france', ST.b.ctry) + ' 过滤）' : ''));
+    renderCc(ST.c1, {ctry:'euC1Ctry', period:'euC1Period', hint:'euC1Hint', bar:'chEuC1'}, 'europe');
+    renderCc(ST.c2, {ctry:'euC2Ctry', period:'euC2Period', hint:'euC2Hint', bar:'chEuC2'}, 'france');
+  }
+  window.__renderEuCharts = renderAll;
+
+  /* ---------- 下拉初始化 + 事件（每个模块独立） ---------- */
+  function wire(selId, st, scope, onchange){
+    var s = el(selId);
+    if(!s) return;
+    s.addEventListener('change', function(){
+      st[onchange] = s.value;
+      renderAll();
+    });
+  }
+  [['euACtry','a'], ['euBCtry','b']].forEach(function(x){
+    var sel = el(x[0]); if(!sel) return;
+    fillCtry(sel, x[1] === 'a' ? 'europe' : 'france');
+    fillPeriod(el(x[1] === 'a' ? 'euAPeriod' : 'euBPeriod'), true, ALL);
+    wire(x[0], ST[x[1]], x[1] === 'a' ? 'europe' : 'france', 'ctry');
+    wire(x[1] === 'a' ? 'euAPeriod' : 'euBPeriod', ST[x[1]], x[1] === 'a' ? 'europe' : 'france', 'period');
+  });
+  [['euC1Ctry','c1','europe'], ['euC2Ctry','c2','france']].forEach(function(x){
+    var sel = el(x[0]); if(!sel) return;
+    fillCtry(sel, x[2]);
+    fillPeriod(el(x[1] === 'c1' ? 'euC1Period' : 'euC2Period'), false, ALL);
+    wire(x[0], ST[x[1]], x[2], 'ctry');
+    wire(x[1] === 'c1' ? 'euC1Period' : 'euC2Period', ST[x[1]], x[2], 'period');
+  });
+
+  renderAll();
+
+  /* 收起 / 展开：三个模块一共 ~2700px，收起后页签立刻可见（默认展开） */
+  (function(){
+    var fold = el('euFold');
+    if(!fold) return;
+    var boxes = Array.prototype.slice.call(document.querySelectorAll('#euMod .eu-mod'));
+    fold.addEventListener('click', function(e){
+      e.preventDefault();
+      var hide = fold.getAttribute('aria-expanded') === 'true';
+      boxes.forEach(function(b){ b.style.display = hide ? 'none' : ''; });
+      fold.setAttribute('aria-expanded', hide ? 'false' : 'true');
+      fold.textContent = hide ? '展开' : '收起';
+      if(!hide) Object.keys(CHARTS).forEach(function(k){ try{ CHARTS[k].resize(); }catch(err){} });
+    });
+  })();
+
+  window.addEventListener('resize', function(){
+    Object.keys(CHARTS).forEach(function(k){ try{ CHARTS[k].resize(); }catch(e){} });
+  });
+})();
+</script>
+
+<!-- ---- echarts 加载闸门（与派速捷 / 谷仓 / 欧洲专题页同一套）-------------------
+     页面主体（KPI / 提示 / 子看板）先渲染，图表库异步加载；三个镜像依次尝试、每个 6 秒超时，
+     全部失败时只把图表位换成提示文字，其余内容照常可读。 -->
+<script>
+(function(){
+  var MIRRORS = [
+    'https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js',
+    'https://unpkg.com/echarts@5.5.1/dist/echarts.min.js',
+    'https://registry.npmmirror.com/echarts/5.5.1/files/dist/echarts.min.js'
+  ];
+  var PER_TIMEOUT = 6000;
+
+  function markFail(){
+    document.querySelectorAll('.eu-chart').forEach(function(el){
+      if(!el.querySelector('canvas')){
+        var p = document.createElement('div');
+        p.className = 'eu-fail';
+        p.textContent = '图表未能加载（网络无法访问图表库），上方数字与下方看板不受影响。';
+        el.appendChild(p);
+      }
+    });
+  }
+
+  function loadOne(url, cb){
+    var s = document.createElement('script');
+    var done = false;
+    var timer = setTimeout(function(){ if(!done){ done = true; s.onerror(); } }, PER_TIMEOUT);
+    s.onload = function(){ if(done) return; done = true; clearTimeout(timer); cb(true); };
+    s.onerror = function(){ if(done) return; done = true; clearTimeout(timer); cb(false); };
+    s.src = url;
+    document.head.appendChild(s);
+  }
+
+  function attempt(i){
+    if(i >= MIRRORS.length){ markFail(); return; }
+    loadOne(MIRRORS[i], function(ok){
+      if(ok){
+        if(window.echarts && typeof window.__renderEuCharts === 'function'){
+          try{ window.__renderEuCharts(); }catch(e){ /* 图表失败不阻塞其余内容 */ }
+        }
+      }else{
+        attempt(i+1);
+      }
+    });
+  }
+
+  if(window.echarts){ attempt(0); }
+  else if(document.readyState === 'complete'){ attempt(0); }
+  else window.addEventListener('load', function(){ attempt(0); });
+})();
+</script>
+
+<script>
+/* 两个看板各自独立发布、每日刷新，所以这里**内嵌各自的线上地址**（同源更新即时生效），
+   不复制一份静态副本 —— 否则每日自动刷新后，总览页会停在旧数据上。
+   切换用 hash（#fr04 / #gc），刷新/转发都能回到同一档。
+
+   ⚠️ 2026-11-12 起平台强制分享码（sharecode）：裸地址会返回「链接不完整」（HTTP 仍 200）。
+   - **两个 iframe 的地址都必须带 sharecode**，包括同源的 fr04：本页下发的那枚 cookie 只对
+     当前浏览会话有效，换浏览器 / 清缓存 / 无痕窗口里 iframe 会直接撞上拦截页。
+   - 分享码是**应用级且与发布动作无关**（2026-11-12 实测：谷仓原样重发一次，分享码与沙箱 ID 都没变），
+     所以写在这里是安全的；万一将来真变了，只改下面 URLS 一处即可。
+
+   ⚠️ 每日刷新改的是**同一个文件名、同一个地址**，浏览器与边缘节点会继续给旧页 ——
+   表现为「合并页看起来没更新」。所以每次真正加载都追加一个时间戳参数绕开缓存。 */
+(function(){
+  /* 2026-12-09 起：本页就是入口 index.html，各看板在同应用内用相对路径。 */
+  var URLS = {
+    fr04: 'fr04.html',
+    gc:   'gc.html',
+    lc:   'lecangs.html',
+    hj:   'hj.html',
+  };
+  /* 加防缓存参数；地址已带 ? 时用 & 追加，绝不拼出两个问号。 */
+  function bust(u){ return u + (u.indexOf('?') > -1 ? '&' : '?') + '_cb=' + Date.now(); }
+  var tabs = [].slice.call(document.querySelectorAll('.tab'));
+  var frames = {
+    fr04: document.getElementById('fr04'),
+    gc:   document.getElementById('gc'),
+    lc:   document.getElementById('lc'),
+    hj:   document.getElementById('hj'),
+  };
+  var tip = document.getElementById('tip');
+  var openFull = document.getElementById('openFull');
+  var current = 'fr04';
+
+  /* 2026-12-09 踩坑：豆包网页平台会给**每一个**HTML 页面注入一层 64px 的「云盘」顶栏
+     （div[data-miaoda-overlay]，fixed，还配一层白色 backdrop，并把 <html> 的 padding-top 设成 64px）。
+     总览页把子看板放进 iframe 后，这层顶栏会在同一屏里再出现一次 —— 表现就是两条面包屑「叠」
+     在一起、看板标题被顶下去。同源可以访问 iframe 文档，直接把注入层摘掉、把让位重置为 0。 */
+  function cleanFrame(f){
+    var d;
+    try { d = f.contentDocument; } catch(e){ return; }
+    if (!d || !d.body) return;
+    function kill(){
+      var nodes = d.querySelectorAll('[data-miaoda-overlay]');
+      for (var i = 0; i < nodes.length; i++) {
+        if (nodes[i].parentNode) nodes[i].parentNode.removeChild(nodes[i]);
+      }
+      if (d.documentElement) d.documentElement.style.setProperty('padding-top', '0', 'important');
+    }
+    kill();
+    // 顶栏是页面加载后再挂上的，用 MutationObserver 兜住迟到的注入
+    if (!d.__mdCleaned && d.defaultView && d.defaultView.MutationObserver){
+      d.__mdCleaned = true;
+      new d.defaultView.MutationObserver(kill).observe(d.body, {childList: true});
+      setTimeout(kill, 300);
+      setTimeout(kill, 1200);
+    }
+  }
+
+  /* 每个 iframe 加载完成后打标记 —— 「正在唤醒」的提示只在**真的没加载出来**时才出现，
+     否则每次切到谷仓都会挂一条黄条，看着像出错（跨域 iframe 也能收到 load 事件）。 */
+  Object.keys(frames).forEach(function(k){
+    frames[k].addEventListener('load', function(){
+      frames[k].dataset.ready = '1';
+      cleanFrame(frames[k]);
+      if (current === k) tip.classList.remove('on');
+    });
+  });
+
+  /* 2026-12-09 关键修正：**不能**再让 iframe 直接 src 指到同应用的子页面。
+     豆包网页平台会给每个「文档」套一层 64px 的云盘顶栏（面包屑 + 分享），
+     子页面被嵌进来时会再多出一条完全一样的顶栏，同一屏里两条面包屑叠在一起、标题被压住。
+     改为：fetch 子页面 HTML → 剥掉平台注入的 head 资源 → 用 srcdoc 塞进 iframe（srcdoc 不会被套壳）。
+     任何一步失败就退回直接 src（多一条顶栏，但内容照样能看）。 */
+  var INJECT_RE = /feishucdn\.com|comment\.doubao\.link|ibytedapm\.com|bytescm\.com/;
+  function stripInjected(html){
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    var head = doc.head;
+    if (head){
+      [].slice.call(head.querySelectorAll('link, script, style')).forEach(function(el){
+        var u = el.getAttribute('href') || el.getAttribute('src') || '';
+        if (INJECT_RE.test(u)) { el.parentNode.removeChild(el); return; }
+        if (el.tagName === 'SCRIPT' && !u && /ccm-vmok|miaoda|slardar/.test(el.textContent)) el.parentNode.removeChild(el);
+      });
+    }
+    [].slice.call(doc.querySelectorAll('[data-inspector-id]')).forEach(function(el){ el.removeAttribute('data-inspector-id'); });
+    return '<!DOCTYPE html>' + doc.documentElement.outerHTML;
+  }
+
+  function loadFrame(key){
+    var f = frames[key];
+    if (f.dataset.loaded) return;
+    f.dataset.loaded = '1';
+    delete f.dataset.ready;
+    var url = URLS[key];
+    /* fetch 本身不可用（老环境 / 被策略禁用）时，fetch(...) 会**同步抛错**，
+       后面的 hash 更新与兜底逻辑会被一起吞掉 —— 2026-12-14 门禁抓到过。
+       所以这里先 try 住，抛错就直接走 src 兜底。 */
+    var req;
+    try {
+      req = fetch(url + (url.indexOf('?') > -1 ? '&' : '?') + '_cb=' + Date.now(), {cache: 'no-store'});
+    } catch (e) {
+      f.dataset.loaded = '';      // 允许下次切换重试
+      f.src = bust(url);          // 兜底：直接加载（会多一条平台顶栏）
+      return;
+    }
+    req.then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(function(html){
+        f.srcdoc = stripInjected(html);
+        f.dataset.ready = '1';
+        if (current === key) tip.classList.remove('on');
+      })
+      .catch(function(){
+        f.dataset.loaded = '';      // 允许下次切换重试
+        f.src = bust(url);          // 兜底：直接加载（会多一条平台顶栏）
+      });
+    setTimeout(function(){
+      if (current !== key) return;
+      if (frames[key].dataset.ready === '1') return;
+      tip.classList.add('on');
+    }, 6000);
+  }
+
+  function show(key){
+    if (!frames[key]) key = 'fr04';
+    current = key;
+    tabs.forEach(function(t){ t.setAttribute('aria-selected', String(t.dataset.key === key)); });
+    Object.keys(frames).forEach(function(k){ frames[k].classList.toggle('on', k === key); });
+    /* 欧洲自提 / 一件代发模块只跟着「派速捷」页签走：切到别的页签整块隐藏。
+       从隐藏切回来时容器是 display:none 初始化的，补一次 resize 让图重算宽度。 */
+    var euMod = document.getElementById('euMod');
+    if (euMod){
+      var onFr = (key === 'fr04');
+      euMod.classList.toggle('on', onFr);
+      if (onFr) setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 30);
+    }
+    openFull.href = URLS[key];
+    tip.classList.remove('on');
+    // 首次切到某档时才真正加载（懒加载）
+    loadFrame(key);
+    if (location.hash.slice(1) !== key) history.replaceState(null, '', '#' + key);
+  }
+
+  tabs.forEach(function(t){ t.addEventListener('click', function(){ show(t.dataset.key); }); });
+  window.addEventListener('hashchange', function(){ show(location.hash.slice(1)); });
+
+  document.getElementById('retry').addEventListener('click', function(e){
+    e.preventDefault();
+    var h = location.hash.slice(1);
+    var key = frames[h] ? h : 'fr04';
+    delete frames[key].dataset.ready;
+    frames[key].dataset.loaded = '';
+    frames[key].removeAttribute('srcdoc');
+    tip.classList.remove('on');
+    loadFrame(key);
+  });
+
+  show((location.hash || '#fr04').slice(1));
+})();
+</script>
+</body>
+</html>
